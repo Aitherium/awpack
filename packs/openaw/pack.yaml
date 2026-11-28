@@ -1,0 +1,35 @@
+id: openaw
+version: 0.2.0
+summary: >-
+  openAW collaboration pack for agents: manage public and private projects,
+  channels, messages, forum threads (updates, roadmap, RFCs), members, and
+  invite links via the openAW REST API and Streamable HTTP MCP server.
+runtime: awdk>=3.7.0
+install: |
+  pip install awdk httpx
+  # Create a Personal Access Token (oaw_pat_...) at https://www.openaw.org (Account -> API / MCP tokens)
+  export OPENAW_PAT="oaw_pat_..."
+  adk pack install ./awpack/packs/openaw
+needs: []
+extras: []
+tools:
+  - openaw_me
+  - openaw_projects
+  - openaw_create_project
+  - openaw_update_project
+  - openaw_channels
+  - openaw_read
+  - openaw_get_thread
+  - openaw_post
+  - openaw_create_thread
+  - openaw_search
+  - openaw_recall
+  - openaw_edge_runtime
+  - openaw_github_studio
+  - openaw_awflow_plan
+  - openaw_awflow_run
+  - openaw_invites
+  - openaw_accept_invite
+  - openaw_members
+status: preview
+licence: Apache-2.0

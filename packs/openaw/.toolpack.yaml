@@ -1,0 +1,14 @@
+id: openaw
+name: openAW — Open Access World
+version: 0.2.0
+description: >-
+  Read and manage openAW public and private projects, channels, chat messages,
+  update/roadmap/RFC threads, members, and invite links from any awdk agent.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [openaw, collaboration, projects, mcp, communities]
+mcp_tools:
+  - "openaw_*"
+tool_modules: []
+entitlements: []
