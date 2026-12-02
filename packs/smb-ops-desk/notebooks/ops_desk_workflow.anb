@@ -1,0 +1,143 @@
+apiVersion: aitheros.ai/v1
+kind: AgentNotebook
+
+metadata:
+  name: "SMB Daily Morning Brief & Decision Card Inbox Digest"
+  description: "Zero-terminal local morning brief for small business owners: aggregate pending orders, hot leads, flagged invoices, stale customer follow-ups, and operational exceptions across the SMB Field Kit, present one awdesk Decision Card, and seal a replayable .anb receipt."
+  tags: ["smb", "field-kit", "ops-desk", "morning-brief", "awdesk", "local-first"]
+  template_id: "tmpl_smb_ops_desk"
+  created_by: "smb-ops-desk"
+  pack_id: "smb-ops-desk"
+  local_only: true
+  cloud_egress_bytes: 0
+
+spec:
+  execution_mode: "sequential"
+  effort_budget: 2
+  cost_budget:
+    max_usd: 0.00
+    warn_at_usd: 0.00
+  token_budget:
+    max_tokens: 12000
+    warn_at_tokens: 9000
+  timeout_seconds: 900
+  retry_policy:
+    max_retries: 1
+    backoff: "linear"
+  capabilities_required:
+    - "workflow.notebook:execute"
+  variables:
+    business_name: "Northside Mechanical LLC"
+    brief_date: "2026-12-02"
+    operator_name: "owner"
+
+cells:
+  - id: "cell_policy"
+    type: "context"
+    name: "Zero-Terminal Owner Desk Policy"
+    description: "Read-only local aggregation and zero cloud egress"
+    position: 0
+    config:
+      scope: "notebook"
+      priority: 95
+      pinned: true
+      content: |
+        Pack: smb-ops-desk
+        Operator UX: Zero terminal commands required; review directly on awdesk.
+        Network Policy: 0 bytes sent outside the local machine.
+
+  - id: "cell_plan"
+    type: "plan"
+    name: "Morning Brief Plan"
+    description: "Compile inbox digest, render morning brief, obtain owner acknowledgement, verify receipt"
+    position: 1
+    config:
+      content: |
+        Step 1: Compile ranked Decision Card inbox digest via smb_ops_inbox_digest.
+        Step 2: Generate Markdown morning brief + Decision Card via smb_ops_morning_brief.
+        Step 3: Pause at awdesk Owner Review checkpoint.
+        Step 4: Record sign-off via smb_ops_decide_brief and verify .anb receipt via smb_ops_receipt.
+
+  - id: "cell_inbox"
+    type: "tool_call"
+    name: "Compile Decision Card Inbox Digest"
+    description: "Scan local SMB Field Kit SQLite databases read-only"
+    position: 2
+    config:
+      tool: "smb_ops_inbox_digest"
+      params: {}
+      effort: 1
+    depends_on: []
+    output_variable: "inbox_digest"
+
+  - id: "cell_brief"
+    type: "tool_call"
+    name: "Generate Daily Morning Brief"
+    description: "Write local Markdown brief and raise awdesk Decision Card"
+    position: 3
+    config:
+      tool: "smb_ops_morning_brief"
+      params:
+        business_name: "${business_name}"
+        brief_date: "${brief_date}"
+      effort: 2
+    depends_on: ["cell_inbox"]
+    output_variable: "morning_brief"
+
+  - id: "cell_owner_review"
+    type: "checkpoint"
+    name: "awdesk Owner Brief Sign-Off"
+    description: "Owner reviews daily numbers, exceptions, and ranked Decision Cards"
+    position: 4
+    config:
+      gate_message: |
+        Daily Morning Brief ready for ${business_name} (${brief_date}):
+        Open Decision Cards: ${morning_brief.brief.open_decisions_count}
+        Open Exceptions: ${morning_brief.brief.open_exceptions_count}
+        Decision Card: ${morning_brief.decision_card.id}
+
+        Choose ACKNOWLEDGE_BRIEF, ESCALATE_EXCEPTIONS, or DEFER_REVIEW.
+      timeout_seconds: 43200
+    depends_on: ["cell_brief"]
+
+  - id: "cell_decide"
+    type: "tool_call"
+    name: "Record Brief Sign-Off"
+    description: "Persist owner acknowledgement and seal .anb receipt"
+    position: 5
+    config:
+      tool: "smb_ops_decide_brief"
+      params:
+        brief_id: "${morning_brief.brief.brief_id}"
+        decision: "acknowledge_brief"
+        operator: "${operator_name}"
+        note: "Reviewed on awdesk"
+      effort: 1
+    depends_on: ["cell_owner_review"]
+    output_variable: "decision_result"
+
+  - id: "cell_verify"
+    type: "tool_call"
+    name: "Verify Morning Brief Receipt"
+    description: "Confirm SHA-256 .anb receipt on local disk"
+    position: 6
+    config:
+      tool: "smb_ops_receipt"
+      params:
+        brief_id: "${morning_brief.brief.brief_id}"
+      effort: 1
+    depends_on: ["cell_decide"]
+    output_variable: "receipt_check"
+
+  - id: "cell_result"
+    type: "result"
+    name: "Morning Brief Complete"
+    description: "Final local morning brief summary"
+    position: 7
+    config:
+      content: |
+        Brief ID: ${morning_brief.brief.brief_id}
+        Brief Markdown: ${morning_brief.brief.markdown_path}
+        Receipt Verified: ${receipt_check.verified}
+        Cloud Egress: 0 bytes
+    depends_on: ["cell_verify"]

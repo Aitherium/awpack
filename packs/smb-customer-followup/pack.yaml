@@ -1,0 +1,22 @@
+id: smb-customer-followup
+version: 0.1.0
+summary: >-
+  Scheduled local awrise sweep of stale quotes and customers: detect overdue
+  follow-ups, draft personalized reminders, gate dispatch behind one awdesk
+  Decision Card batch sign-off, and seal replayable .anb receipts with zero
+  cloud egress.
+runtime: awdk>=3.8.0
+install: |
+  adk pack install ./awpack/packs/smb-customer-followup
+  adk pack enable smb-customer-followup
+needs: []
+extras: []
+tools:
+  - smb_followup_upsert_record
+  - smb_followup_sweep
+  - smb_followup_list
+  - smb_followup_decide_batch
+  - smb_followup_schedule_spec
+  - smb_followup_receipt
+status: preview
+licence: Apache-2.0

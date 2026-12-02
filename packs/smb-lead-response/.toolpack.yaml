@@ -1,0 +1,13 @@
+id: smb-lead-response
+name: SMB Lead Response
+version: 0.1.0
+description: >-
+  Local-first inbound lead qualification, instant draft reply and calendar slot
+  proposal, awdesk Decision Card sign-off before send, SalesCompel-compatible
+  local CRM logging, and replayable .anb receipts.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [smb, field-kit, leads, crm, salescompel, awdesk, local-first, anb]
+tool_modules: []
+entitlements: []

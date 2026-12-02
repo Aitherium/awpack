@@ -1,0 +1,13 @@
+id: smb-ops-desk
+name: SMB Ops Desk Morning Brief
+version: 0.1.0
+description: >-
+  Daily local morning brief, operational exception summary, and unified awdesk
+  Decision Card inbox digest for SMB owners (zero terminal required, zero cloud
+  egress) with replayable .anb receipts.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [smb, field-kit, ops-desk, morning-brief, awdesk, local-first, anb]
+tool_modules: []
+entitlements: []

@@ -1,0 +1,161 @@
+apiVersion: aitheros.ai/v1
+kind: AgentNotebook
+
+metadata:
+  name: "SMB Invoice & Receipt Triage (Zero Cloud Egress)"
+  description: "Parse vendor invoices locally, flag duplicates, math mismatches, and threshold exceptions, gate accounting export behind an awdesk Decision Card, export CSV/JSON locally, and verify the sealed .anb receipt."
+  tags: ["smb", "field-kit", "invoicing", "accounting", "awdesk", "local-first"]
+  template_id: "tmpl_smb_invoicing"
+  created_by: "smb-invoicing"
+  pack_id: "smb-invoicing"
+  local_only: true
+  cloud_egress_bytes: 0
+
+spec:
+  execution_mode: "sequential"
+  effort_budget: 3
+  cost_budget:
+    max_usd: 0.00
+    warn_at_usd: 0.00
+  token_budget:
+    max_tokens: 16000
+    warn_at_tokens: 12000
+  timeout_seconds: 1800
+  retry_policy:
+    max_retries: 1
+    backoff: "linear"
+  capabilities_required:
+    - "workflow.notebook:execute"
+  variables:
+    source_file: "inbox/inv-2026-4410.pdf"
+    currency: "USD"
+    max_auto_threshold: 2500.0
+    gl_code: "6210-Equipment-Maintenance"
+    operator_name: "owner"
+    raw_invoice_text: |
+      Vendor: Ridgeway Electrical Supply
+      Invoice Number: INV-2026-4410
+      Invoice Date: 2026-12-01
+      Due Date: 2026-12-31
+      PO Number: PO-2026-8812
+      - 6 x Breaker Panel Module @ $320.00
+      - 4 x Copper Busbar Kit @ $145.00
+      Tax: $206.25
+      Total: $2,706.25
+
+cells:
+  - id: "cell_policy"
+    type: "context"
+    name: "Accounting Sovereignty Policy"
+    description: "Zero cloud upload of financial documents and strict approval gate"
+    position: 0
+    config:
+      scope: "notebook"
+      priority: 95
+      pinned: true
+      content: |
+        Pack: smb-invoicing
+        Network Policy: 0 bytes of vendor invoices or financial ledgers sent to cloud APIs.
+        Safety Rule: Accounting CSV/JSON export fails closed until awdesk Decision Card is approve_pay.
+
+  - id: "cell_plan"
+    type: "plan"
+    name: "Invoice Triage Plan"
+    description: "Extract, check anomalies, approve on awdesk, export locally, verify receipt"
+    position: 1
+    config:
+      content: |
+        Step 1: Parse invoice and run local duplicate/math checks via smb_invoice_triage.
+        Step 2: Pause at awdesk Decision Card checkpoint for owner review.
+        Step 3: Record GL code and decision via smb_invoice_decide.
+        Step 4: Export accounting CSV locally via smb_invoice_export.
+        Step 5: Verify sealed .anb receipt via smb_invoice_receipt.
+
+  - id: "cell_triage"
+    type: "tool_call"
+    name: "Triage Vendor Invoice"
+    description: "Extract line items, check for duplicates/anomalies, and raise Decision Card"
+    position: 2
+    config:
+      tool: "smb_invoice_triage"
+      params:
+        raw_text: "${raw_invoice_text}"
+        source_file: "${source_file}"
+        currency: "${currency}"
+        max_auto_threshold: "${max_auto_threshold}"
+      effort: 2
+    depends_on: []
+    output_variable: "triaged"
+
+  - id: "cell_owner_review"
+    type: "checkpoint"
+    name: "awdesk Invoice Approval Gate"
+    description: "Owner reviews anomalies, vendor, and total before exporting to accounting"
+    position: 3
+    config:
+      gate_message: |
+        Invoice ${triaged.invoice.invoice_number} from ${triaged.invoice.vendor}:
+        Decision Card: ${triaged.decision_card.id}
+        Total: ${triaged.invoice.currency} ${triaged.invoice.total}
+        Flagged: ${triaged.invoice.flagged}
+
+        Choose APPROVE_PAY to unlock accounting export, HOLD_AUDIT to verify, or REJECT_DUPLICATE.
+      timeout_seconds: 86400
+    depends_on: ["cell_triage"]
+
+  - id: "cell_decide"
+    type: "tool_call"
+    name: "Record Accounting Approval"
+    description: "Apply approve_pay and assign GL code locally"
+    position: 4
+    config:
+      tool: "smb_invoice_decide"
+      params:
+        invoice_id: "${triaged.invoice.invoice_id}"
+        decision: "approve_pay"
+        operator: "${operator_name}"
+        gl_code: "${gl_code}"
+        note: "Verified against PO-2026-8812"
+      effort: 1
+    depends_on: ["cell_owner_review"]
+    output_variable: "decision_result"
+
+  - id: "cell_export"
+    type: "tool_call"
+    name: "Export Local Accounting CSV"
+    description: "Write QuickBooks/Xero-compatible local CSV with zero cloud egress"
+    position: 5
+    config:
+      tool: "smb_invoice_export"
+      params:
+        invoice_id: "${triaged.invoice.invoice_id}"
+        fmt: "csv"
+      effort: 1
+    depends_on: ["cell_decide"]
+    output_variable: "export_result"
+
+  - id: "cell_verify"
+    type: "tool_call"
+    name: "Verify Replayable Receipt"
+    description: "Confirm SHA-256 .anb audit trail on local disk"
+    position: 6
+    config:
+      tool: "smb_invoice_receipt"
+      params:
+        invoice_id: "${triaged.invoice.invoice_id}"
+      effort: 1
+    depends_on: ["cell_export"]
+    output_variable: "receipt_check"
+
+  - id: "cell_summary"
+    type: "result"
+    name: "Invoice Triage Complete"
+    description: "Final local accounting export summary"
+    position: 7
+    config:
+      content: |
+        Invoice ID: ${triaged.invoice.invoice_id}
+        Export File: ${export_result.export_path}
+        Receipt Verified: ${receipt_check.verified}
+        Cloud Egress: 0 bytes
+    depends_on: ["cell_verify"]

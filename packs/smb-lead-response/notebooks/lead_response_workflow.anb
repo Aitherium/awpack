@@ -1,0 +1,153 @@
+apiVersion: aitheros.ai/v1
+kind: AgentNotebook
+
+metadata:
+  name: "SMB Inbound Lead Response & CRM Logging"
+  description: "Qualify inbound leads locally, generate a personalized reply with three calendar slot proposals, pause on an awdesk Decision Card before sending, log to SalesCompel-compatible local CRM JSONL, and verify the .anb receipt."
+  tags: ["smb", "field-kit", "lead-response", "crm", "awdesk", "local-first"]
+  template_id: "tmpl_smb_lead_response"
+  created_by: "smb-lead-response"
+  pack_id: "smb-lead-response"
+  local_only: true
+  cloud_egress_bytes: 0
+
+spec:
+  execution_mode: "sequential"
+  effort_budget: 3
+  cost_budget:
+    max_usd: 0.00
+    warn_at_usd: 0.00
+  token_budget:
+    max_tokens: 16000
+    warn_at_tokens: 12000
+  timeout_seconds: 1800
+  retry_policy:
+    max_retries: 1
+    backoff: "linear"
+  capabilities_required:
+    - "workflow.notebook:execute"
+  variables:
+    channel: "web_form"
+    business_name: "Summit HVAC & Controls"
+    operator_name: "owner"
+    raw_inquiry: |
+      Name: Jordan Reyes
+      Company: Harborview Cold Storage LLC
+      Email: jreyes@harborviewstorage.example
+      Phone: 512-555-0194
+      Message: We need an urgent quote this week for retrofitting 3 warehouse rooftop units. Estimated budget $18,500. Can we talk tomorrow?
+
+cells:
+  - id: "cell_policy"
+    type: "context"
+    name: "Lead Response Guardrails"
+    description: "Zero auto-send guarantee and local CRM storage"
+    position: 0
+    config:
+      scope: "notebook"
+      priority: 95
+      pinned: true
+      content: |
+        Pack: smb-lead-response
+        Safety Rule: Never send an outbound prospect email until the awdesk Decision Card is explicitly approved.
+        Privacy Rule: 0 bytes of customer PII sent to third-party cloud CRMs.
+
+  - id: "cell_plan"
+    type: "plan"
+    name: "Lead Qualification Plan"
+    description: "Score, draft, gate, log CRM, and seal receipt"
+    position: 1
+    config:
+      content: |
+        Step 1: Score lead and draft reply + 3 calendar slots via smb_lead_qualify.
+        Step 2: Wait for operator sign-off at awdesk Decision Card checkpoint.
+        Step 3: Stage approved reply in local outbox via smb_lead_decide.
+        Step 4: Append record to local SalesCompel-compatible CRM via smb_lead_log_crm.
+        Step 5: Verify sealed .anb receipt via smb_lead_receipt.
+
+  - id: "cell_qualify"
+    type: "tool_call"
+    name: "Qualify Lead & Draft Reply"
+    description: "Compute BANT score, tier, 3 calendar slots, and Decision Card"
+    position: 2
+    config:
+      tool: "smb_lead_qualify"
+      params:
+        raw_inquiry: "${raw_inquiry}"
+        channel: "${channel}"
+        business_name: "${business_name}"
+      effort: 2
+    depends_on: []
+    output_variable: "qualified"
+
+  - id: "cell_approve_reply"
+    type: "checkpoint"
+    name: "awdesk Reply Sign-Off Gate"
+    description: "Operator approves or edits drafted prospect reply before staging for send"
+    position: 3
+    config:
+      gate_message: |
+        Lead ${qualified.lead.lead_id} scored ${qualified.lead.score}/100 (${qualified.lead.tier}).
+        Decision Card: ${qualified.decision_card.id}
+        Proposed Slots: ${qualified.lead.proposed_slots}
+
+        Choose APPROVE_SEND to stage local outbox dispatch, EDIT_HOLD to revise, or DISQUALIFY.
+      timeout_seconds: 43200
+    depends_on: ["cell_qualify"]
+
+  - id: "cell_decide"
+    type: "tool_call"
+    name: "Stage Approved Reply"
+    description: "Record Decision Card approval and write local outbox manifest"
+    position: 4
+    config:
+      tool: "smb_lead_decide"
+      params:
+        lead_id: "${qualified.lead.lead_id}"
+        decision: "approve_send"
+        operator: "${operator_name}"
+        note: "Approved via awdesk Decision Card"
+      effort: 1
+    depends_on: ["cell_approve_reply"]
+    output_variable: "decision_result"
+
+  - id: "cell_log_crm"
+    type: "tool_call"
+    name: "Log to Local SalesCompel CRM"
+    description: "Write local SalesCompel-compatible JSONL CRM record"
+    position: 5
+    config:
+      tool: "smb_lead_log_crm"
+      params:
+        lead_id: "${qualified.lead.lead_id}"
+        stage: "qualified"
+      effort: 1
+    depends_on: ["cell_decide"]
+    output_variable: "crm_result"
+
+  - id: "cell_verify"
+    type: "tool_call"
+    name: "Verify Replayable Receipt"
+    description: "Check SHA-256 integrity of the local .anb receipt"
+    position: 6
+    config:
+      tool: "smb_lead_receipt"
+      params:
+        lead_id: "${qualified.lead.lead_id}"
+      effort: 1
+    depends_on: ["cell_log_crm"]
+    output_variable: "receipt_check"
+
+  - id: "cell_result"
+    type: "result"
+    name: "Lead Response Complete"
+    description: "Final local audit summary"
+    position: 7
+    config:
+      content: |
+        Lead ID: ${qualified.lead.lead_id}
+        Outbox Manifest: ${decision_result.outbox_path}
+        CRM Log: ${crm_result.crm_log_path}
+        Receipt Verified: ${receipt_check.verified}
+        Cloud Egress: 0 bytes
+    depends_on: ["cell_verify"]

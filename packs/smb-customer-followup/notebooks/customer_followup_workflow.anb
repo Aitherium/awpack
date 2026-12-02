@@ -1,0 +1,135 @@
+apiVersion: aitheros.ai/v1
+kind: AgentNotebook
+
+metadata:
+  name: "SMB Scheduled Customer Follow-Up Sweep (awrise)"
+  description: "Scheduled local awrise sweep of stale quotes and customers: detect overdue accounts, draft tailored check-ins, obtain one awdesk Decision Card batch sign-off, stage local outbox, and verify the .anb receipt."
+  tags: ["smb", "field-kit", "customer-followup", "awrise", "awdesk", "local-first"]
+  template_id: "tmpl_smb_customer_followup"
+  created_by: "smb-customer-followup"
+  pack_id: "smb-customer-followup"
+  local_only: true
+  cloud_egress_bytes: 0
+
+spec:
+  execution_mode: "sequential"
+  effort_budget: 3
+  cost_budget:
+    max_usd: 0.00
+    warn_at_usd: 0.00
+  token_budget:
+    max_tokens: 16000
+    warn_at_tokens: 12000
+  timeout_seconds: 1800
+  retry_policy:
+    max_retries: 1
+    backoff: "linear"
+  capabilities_required:
+    - "workflow.notebook:execute"
+  variables:
+    stale_days: 7
+    as_of_date: "2026-12-02"
+    tone: "helpful"
+    business_name: "Clearwater Plumbing & Heating"
+    operator_name: "owner"
+
+cells:
+  - id: "cell_policy"
+    type: "context"
+    name: "Scheduled Sweep Guardrails"
+    description: "Batch approval policy for awrise recurring sweeps"
+    position: 0
+    config:
+      scope: "notebook"
+      priority: 95
+      pinned: true
+      content: |
+        Pack: smb-customer-followup
+        Scheduler: awrise (0 9 * * 1-5 local)
+        Safety Rule: Drafts are staged locally and never dispatched until the owner signs off the batch Decision Card.
+
+  - id: "cell_plan"
+    type: "plan"
+    name: "Follow-Up Sweep Plan"
+    description: "Sweep stale records, present batch card, stage approved drafts, verify receipt"
+    position: 1
+    config:
+      content: |
+        Step 1: Inspect local open quotes/accounts via smb_followup_sweep.
+        Step 2: Pause at awdesk Batch Decision Card checkpoint for owner sign-off.
+        Step 3: Stage approved follow-ups in local outbox via smb_followup_decide_batch.
+        Step 4: Verify sealed replayable .anb receipt via smb_followup_receipt.
+
+  - id: "cell_sweep"
+    type: "tool_call"
+    name: "Sweep Stale Quotes & Customers"
+    description: "Find open records stale >= stale_days and draft personalized reminders"
+    position: 2
+    config:
+      tool: "smb_followup_sweep"
+      params:
+        stale_days: "${stale_days}"
+        as_of_date: "${as_of_date}"
+        tone: "${tone}"
+        business_name: "${business_name}"
+      effort: 2
+    depends_on: []
+    output_variable: "sweep_result"
+
+  - id: "cell_batch_gate"
+    type: "checkpoint"
+    name: "awdesk Batch Sign-Off Gate"
+    description: "Owner approves all drafts, high-priority only, holds, or cancels the batch"
+    position: 3
+    config:
+      gate_message: |
+        Follow-up batch ${sweep_result.batch.batch_id} found ${sweep_result.queued_count} stale account(s)
+        totaling $${sweep_result.batch.total_at_risk}.
+        Decision Card: ${sweep_result.decision_card.id}
+
+        Choose APPROVE_ALL, APPROVE_HIGH_PRIORITY, HOLD_REVIEW, or CANCEL_BATCH.
+      timeout_seconds: 43200
+    depends_on: ["cell_sweep"]
+
+  - id: "cell_decide_batch"
+    type: "tool_call"
+    name: "Record Batch Sign-Off"
+    description: "Stage approved customer follow-ups in local outbox"
+    position: 4
+    config:
+      tool: "smb_followup_decide_batch"
+      params:
+        batch_id: "${sweep_result.batch.batch_id}"
+        decision: "approve_all"
+        operator: "${operator_name}"
+        note: "Batch approved via awdesk Decision Card"
+      effort: 1
+    depends_on: ["cell_batch_gate"]
+    output_variable: "decision_result"
+
+  - id: "cell_verify"
+    type: "tool_call"
+    name: "Verify Batch Receipt"
+    description: "Confirm SHA-256 .anb batch receipt integrity"
+    position: 5
+    config:
+      tool: "smb_followup_receipt"
+      params:
+        batch_id: "${sweep_result.batch.batch_id}"
+      effort: 1
+    depends_on: ["cell_decide_batch"]
+    output_variable: "receipt_check"
+
+  - id: "cell_result"
+    type: "result"
+    name: "Follow-Up Sweep Complete"
+    description: "Final local batch summary"
+    position: 6
+    config:
+      content: |
+        Batch ID: ${sweep_result.batch.batch_id}
+        Approved Drafts: ${decision_result.approved_count}
+        Outbox Manifest: ${decision_result.outbox_path}
+        Receipt Verified: ${receipt_check.verified}
+        Cloud Egress: 0 bytes
+    depends_on: ["cell_verify"]

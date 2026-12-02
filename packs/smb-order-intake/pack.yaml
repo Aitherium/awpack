@@ -1,0 +1,22 @@
+id: smb-order-intake
+version: 0.1.0
+summary: >-
+  Local-first order and quote intake for small businesses: extract structured
+  line items from emails, PDFs, or web forms, gate approval with an awdesk
+  Decision Card, export approved orders to CSV/ERP JSON, and seal replayable
+  .anb receipts with zero cloud egress.
+runtime: awdk>=3.8.0
+install: |
+  adk pack install ./awpack/packs/smb-order-intake
+  adk pack enable smb-order-intake
+needs: []
+extras: []
+tools:
+  - smb_order_extract
+  - smb_order_list
+  - smb_order_get
+  - smb_order_decide
+  - smb_order_export
+  - smb_order_receipt
+status: preview
+licence: Apache-2.0

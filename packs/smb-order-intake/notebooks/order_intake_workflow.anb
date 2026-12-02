@@ -1,0 +1,160 @@
+apiVersion: aitheros.ai/v1
+kind: AgentNotebook
+
+metadata:
+  name: "SMB Order & Quote Intake Pipeline"
+  description: "End-to-end local-first order intake: parse inbound email/PDF/form quote requests, gate release behind an awdesk Decision Card, export approved orders to local CSV/ERP JSON, and verify the SHA-256 .anb receipt."
+  tags: ["smb", "field-kit", "order-intake", "awdesk", "local-first"]
+  template_id: "tmpl_smb_order_intake"
+  created_by: "smb-order-intake"
+  pack_id: "smb-order-intake"
+  local_only: true
+  cloud_egress_bytes: 0
+
+spec:
+  execution_mode: "sequential"
+  effort_budget: 3
+  cost_budget:
+    max_usd: 0.00
+    warn_at_usd: 0.00
+  token_budget:
+    max_tokens: 16000
+    warn_at_tokens: 12000
+  timeout_seconds: 1800
+  retry_policy:
+    max_retries: 1
+    backoff: "linear"
+  capabilities_required:
+    - "workflow.notebook:execute"
+  variables:
+    source_channel: "email"
+    source_ref: "inbox:msg-2026-1042"
+    currency: "USD"
+    export_format: "csv"
+    operator_name: "owner"
+    raw_order_text: |
+      Customer: Maya Patel
+      Company: Northside Mechanical LLC
+      Email: maya@northsidemech.example
+      PO Number: PO-2026-8841
+      Delivery Date: 2026-12-10
+      Ship To: 412 Industrial Pkwy, Austin TX 78745
+      - 4 x Heavy-Duty Manifold Valve (VAL-402) @ $245.00
+      - 2 x Pressure Gauge Kit (GAU-110) @ $89.50
+      Tax: $95.62
+      Total: $1,254.62
+
+cells:
+  - id: "cell_policy"
+    type: "context"
+    name: "Local-First Order Intake Policy"
+    description: "Zero cloud egress and explicit human sign-off rules"
+    position: 0
+    config:
+      scope: "notebook"
+      priority: 95
+      pinned: true
+      content: |
+        Pack: smb-order-intake
+        Network Policy: 0 bytes sent to external cloud APIs.
+        Safety Rule: No order may export to CSV or ERP JSON until its awdesk Decision Card is approved.
+
+  - id: "cell_plan"
+    type: "plan"
+    name: "Order Intake Execution Plan"
+    description: "Four-step intake, approval, export, and receipt verification workflow"
+    position: 1
+    config:
+      content: |
+        Step 1: Extract structured fields and line items via smb_order_extract.
+        Step 2: Pause at awdesk Decision Card checkpoint for operator sign-off.
+        Step 3: Export approved order locally via smb_order_export.
+        Step 4: Verify sealed replayable .anb receipt via smb_order_receipt.
+
+  - id: "cell_extract_order"
+    type: "tool_call"
+    name: "Extract Inbound Order"
+    description: "Parse raw email/PDF/form text into structured JSON and create Decision Card"
+    position: 2
+    config:
+      tool: "smb_order_extract"
+      params:
+        raw_text: "${raw_order_text}"
+        source_channel: "${source_channel}"
+        source_ref: "${source_ref}"
+        currency: "${currency}"
+      effort: 2
+    depends_on: []
+    output_variable: "extracted_order"
+
+  - id: "cell_owner_gate"
+    type: "checkpoint"
+    name: "awdesk Order Approval Gate"
+    description: "Operator reviews parsed line items, PO number, and total before export"
+    position: 3
+    config:
+      gate_message: |
+        Review extracted order ${extracted_order.order.order_id} (${extracted_order.order.company}):
+        Decision Card: ${extracted_order.decision_card.id}
+        Total: ${extracted_order.order.currency} ${extracted_order.order.total}
+
+        Choose APPROVE to unlock ERP/CSV export, HOLD to clarify, or REJECT.
+      timeout_seconds: 86400
+    depends_on: ["cell_extract_order"]
+
+  - id: "cell_record_decision"
+    type: "tool_call"
+    name: "Record Operator Decision"
+    description: "Persist Decision Card approval and update local receipt"
+    position: 4
+    config:
+      tool: "smb_order_decide"
+      params:
+        order_id: "${extracted_order.order.order_id}"
+        decision: "approve"
+        operator: "${operator_name}"
+        note: "Approved via awdesk Decision Card"
+      effort: 1
+    depends_on: ["cell_owner_gate"]
+    output_variable: "decision_result"
+
+  - id: "cell_export_erp"
+    type: "tool_call"
+    name: "Export Approved Order"
+    description: "Write local ERP-ready CSV/JSON file after Decision Card approval"
+    position: 5
+    config:
+      tool: "smb_order_export"
+      params:
+        order_id: "${extracted_order.order.order_id}"
+        fmt: "${export_format}"
+      effort: 1
+    depends_on: ["cell_record_decision"]
+    output_variable: "export_result"
+
+  - id: "cell_verify_receipt"
+    type: "tool_call"
+    name: "Verify Replayable Receipt"
+    description: "Confirm SHA-256 sealed .anb receipt exists on local disk"
+    position: 6
+    config:
+      tool: "smb_order_receipt"
+      params:
+        order_id: "${extracted_order.order.order_id}"
+      effort: 1
+    depends_on: ["cell_export_erp"]
+    output_variable: "receipt_check"
+
+  - id: "cell_summary"
+    type: "result"
+    name: "Order Intake Complete"
+    description: "Final local audit summary"
+    position: 7
+    config:
+      content: |
+        Order ID: ${extracted_order.order.order_id}
+        Export File: ${export_result.export_path}
+        Receipt Verified: ${receipt_check.verified}
+        Receipt SHA-256: ${receipt_check.receipt_sha256}
+        Cloud Egress: 0 bytes
+    depends_on: ["cell_verify_receipt"]

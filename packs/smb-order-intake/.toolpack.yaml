@@ -1,0 +1,13 @@
+id: smb-order-intake
+name: SMB Order Intake
+version: 0.1.0
+description: >-
+  Local-first email, PDF, and form order and quote intake with structured JSON
+  extraction, awdesk Decision Card approval gates, ERP/CSV export, and
+  replayable .anb Agent Notebook receipts.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [smb, field-kit, orders, quotes, awdesk, local-first, anb]
+tool_modules: []
+entitlements: []

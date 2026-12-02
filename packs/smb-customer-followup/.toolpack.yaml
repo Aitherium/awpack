@@ -1,0 +1,13 @@
+id: smb-customer-followup
+name: SMB Customer Follow-Up Sweep
+version: 0.1.0
+description: >-
+  Scheduled awrise sweep of stale quotes and customer accounts with
+  personalized follow-up drafting, awdesk Decision Card batch sign-off,
+  local outbox staging, and replayable .anb receipts.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [smb, field-kit, followup, awrise, quotes, awdesk, local-first, anb]
+tool_modules: []
+entitlements: []

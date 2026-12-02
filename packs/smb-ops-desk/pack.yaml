@@ -1,0 +1,22 @@
+id: smb-ops-desk
+version: 0.1.0
+summary: >-
+  Daily local morning brief and Decision Card inbox digest for small business
+  owners: aggregate orders, leads, flagged invoices, stale follow-up batches,
+  and operational exceptions across the SMB Field Kit with zero terminal and
+  zero cloud egress, sealing replayable .anb receipts.
+runtime: awdk>=3.8.0
+install: |
+  adk pack install ./awpack/packs/smb-ops-desk
+  adk pack enable smb-ops-desk
+needs: []
+extras: []
+tools:
+  - smb_ops_record_exception
+  - smb_ops_inbox_digest
+  - smb_ops_morning_brief
+  - smb_ops_decide_brief
+  - smb_ops_list_briefs
+  - smb_ops_receipt
+status: preview
+licence: Apache-2.0

@@ -1,0 +1,22 @@
+id: smb-lead-response
+version: 0.1.0
+summary: >-
+  Local-first inbound lead qualification and response pipeline: score inquiries,
+  draft replies with next-business-day slot proposals, gate sending behind an
+  awdesk Decision Card, log to a local CRM / SalesCompel ledger, and seal .anb
+  receipts with zero cloud egress.
+runtime: awdk>=3.8.0
+install: |
+  adk pack install ./awpack/packs/smb-lead-response
+  adk pack enable smb-lead-response
+needs: []
+extras: []
+tools:
+  - smb_lead_qualify
+  - smb_lead_list
+  - smb_lead_get
+  - smb_lead_decide
+  - smb_lead_log_crm
+  - smb_lead_receipt
+status: preview
+licence: Apache-2.0

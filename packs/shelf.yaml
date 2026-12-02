@@ -2,3 +2,12 @@
 # and reviewed by Aitherium; a `community` shelf needs --allow-community to
 # install from. See awpack/cli.py PROVENANCES.
 provenance: first-party
+
+# SMB Field Kit — 5 local-first, zero-cloud-egress packs with awdesk Decision Cards
+# and replayable .anb Agent Notebook receipts.
+smb_field_kit:
+  - smb-order-intake
+  - smb-lead-response
+  - smb-invoicing
+  - smb-customer-followup
+  - smb-ops-desk

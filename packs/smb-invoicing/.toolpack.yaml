@@ -1,0 +1,13 @@
+id: smb-invoicing
+name: SMB Invoicing & Receipt Triage
+version: 0.1.0
+description: >-
+  Local-first invoice and receipt triage with line-item extraction, duplicate
+  and math anomaly detection, awdesk Decision Card approval gates, accounting
+  CSV/JSON export (zero cloud egress), and replayable .anb receipts.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [smb, field-kit, invoicing, accounting, receipts, awdesk, local-first, anb]
+tool_modules: []
+entitlements: []

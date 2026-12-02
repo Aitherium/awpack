@@ -1,0 +1,22 @@
+id: smb-invoicing
+version: 0.1.0
+summary: >-
+  Local-first invoice and receipt triage for small businesses: extract line
+  items, detect exact/fuzzy duplicates and math anomalies, gate payment export
+  behind an awdesk Decision Card, export accounting CSV/JSON with 0 bytes sent
+  to cloud, and seal replayable .anb receipts.
+runtime: awdk>=3.8.0
+install: |
+  adk pack install ./awpack/packs/smb-invoicing
+  adk pack enable smb-invoicing
+needs: []
+extras: []
+tools:
+  - smb_invoice_triage
+  - smb_invoice_list
+  - smb_invoice_get
+  - smb_invoice_decide
+  - smb_invoice_export
+  - smb_invoice_receipt
+status: preview
+licence: Apache-2.0
