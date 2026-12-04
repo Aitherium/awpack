@@ -1,0 +1,8 @@
+id: aw-app-base
+version: "1.0.0"
+license: MIT
+update_channel: awshare
+description: >-
+  Shared composable base brick embedded in every AitherOS App Factory deliverable.
+  Provides the Obsidian UI baseline, GitHub Pages CI workflow, and byte-verified
+  awshare update target.

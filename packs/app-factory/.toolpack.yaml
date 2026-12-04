@@ -1,0 +1,14 @@
+id: app-factory
+name: AitherOS App Factory
+version: 0.1.0
+description: >-
+  Composable customer app factory pack: intake scoping, Stripe order queue
+  triage, clean-room aw-app-base + customer aw* brick builds, GitHub repo/Pages
+  publishing behind Amber Decision Cards, customer comms via AitherMail, and
+  one-to-many awshare verified update fanout.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [factory, apps, stripe, bricks, awshare, github-pages, comms, awdesk]
+tool_modules: []
+entitlements: []

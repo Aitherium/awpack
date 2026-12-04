@@ -1,0 +1,21 @@
+id: app-factory
+version: 0.1.0
+summary: >-
+  Composable customer app factory pack: queue triage, clean-room aw-app-base +
+  customer aw* brick builds, GitHub Pages publishing behind Amber Decision Cards,
+  customer comms drafting via AitherMail, and one-to-many awshare update fanout.
+runtime: awdk>=3.8.0
+install: |
+  adk pack install ./awpack/packs/app-factory
+  adk pack enable app-factory
+needs: []
+extras: []
+tools:
+  - appfactory_queue_list
+  - appfactory_scope_brief
+  - appfactory_build_order
+  - appfactory_publish_order
+  - appfactory_reply_customer
+  - appfactory_release_base_update
+status: preview
+licence: Apache-2.0
