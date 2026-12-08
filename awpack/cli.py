@@ -10,6 +10,7 @@ CONTRACT:
   awpack verify <id> [--dest DIR] [--json]    is the pack installed, loadable and
                                               byte-identical to what install wrote?
   awpack remove <id> [--dest DIR] [--json]    uninstall a pack from the install dir
+  awpack --version                            print version and exit
   awpack --self-test                          prove every rule can still fail
   awpack --list-verbs                         one verb per line
 
@@ -1000,9 +1001,25 @@ def _parse(argv: list[str]) -> tuple[list[str], dict]:
     return pos, opts
 
 
+def _get_version() -> str:
+    """Return the installed or source awpack version string."""
+    try:
+        from awpack import __version__
+        return __version__
+    except ImportError:
+        from importlib import metadata
+        try:
+            return metadata.version("awpack")
+        except metadata.PackageNotFoundError:
+            return "1.0.0"
+
+
 def main(argv: list[str] | None = None, shelf: Path | None = None) -> int:
     """Main entry point."""
     argv = sys.argv[1:] if argv is None else argv
+    if "--version" in argv or "-V" in argv:
+        print(f"awpack {_get_version()}")
+        return 0
     if "--self-test" in argv:
         return _self_test()
     if "--list-verbs" in argv:
