@@ -34,3 +34,4 @@ licence: MIT
 reason: >-
   First-party Aitherium brick, MIT. Serves the machine's own hardware; the
   platform connection is opt-in.
+tier: free

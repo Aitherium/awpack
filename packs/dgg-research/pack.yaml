@@ -38,3 +38,4 @@ inference:
   byo: any OpenAI-shaped endpoint
 status: preview
 licence: proprietary
+tier: pro

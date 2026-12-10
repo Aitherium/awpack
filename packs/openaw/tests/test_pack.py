@@ -197,3 +197,41 @@ def test_end_to_end_calls_send_bearer_and_parse_urls(monkeypatch):
     assert any(c[1].endswith("/api/invites/tok123/accept") for c in calls)
     assert any(c[1].endswith("/api/projects/demo/awflow") for c in calls)
     assert all(c[2]["headers"]["Authorization"] == "Bearer test-pat-value-not-a-secret" for c in calls)
+
+
+def test_aitherone_and_blog_studio_tools(monkeypatch):
+    mod = _load_pack()
+    monkeypatch.setenv("OPENAW_PAT", "oaw_pat_test_suite_0001")
+    monkeypatch.setenv("OPENAW_API_URL", "https://openaw.example.test")
+    calls: List[Tuple[str, str, Dict[str, Any]]] = []
+
+    def handler(method: str, url: str, kw: Dict[str, Any]):
+        return _FakeResponse(200, {"ok": True, "method": method, "url": url, "json": kw.get("json")})
+
+    monkeypatch.setattr(mod, "_client_factory", lambda: _FakeClient(calls, handler))
+
+    assert len(mod.TOOLS) == 35
+    assert mod.openaw_blog_sites()["ok"] is True
+    assert mod.openaw_blog_create_site("Acme Blog", slug="acme", substack_url="https://acme.substack.com")["ok"] is True
+    assert mod.openaw_blog_configure_site("acme", website_url="https://blog.acme.dev", hosting_mode="hybrid")["ok"] is True
+    assert mod.openaw_one_status("aitherium")["ok"] is True
+    assert mod.openaw_one_notebooks("aitherium", action="create", title="Editorial")["ok"] is True
+    assert mod.openaw_one_docs("aitherium", action="create", title="Spec", content_md="# Hi")["ok"] is True
+    assert mod.openaw_one_propose_edit("doc_1", "Add benchmarks", "# Updated", proposer="lyra")["ok"] is True
+    assert mod.openaw_one_promote_to_blog("doc_1", track="journal", author="vera")["ok"] is True
+    assert mod.openaw_one_sheets("aitherium", action="create", title="KPIs", cells={"A1": "10", "A2": "=A1*2"})["ok"] is True
+    assert mod.openaw_one_sheets("aitherium", action="update_cells", sheet_id="sh_1", cells={"B1": "=SUM(A1:A2)"})["ok"] is True
+    assert mod.openaw_one_slides("aitherium", action="create", title="Launch Deck", theme="cobalt")["ok"] is True
+    assert mod.openaw_one_databases("aitherium", action="add_row", database_id="db_1", cells={"stream": "Blog"})["ok"] is True
+    assert mod.openaw_blog_list(track="engineering")["ok"] is True
+    assert mod.openaw_blog_get("awzeal-launch")["ok"] is True
+    assert mod.openaw_blog_upsert("my-post", "My Post", track="journal", author="vera")["ok"] is True
+    assert mod.openaw_blog_set_track("my-post", "engineering")["ok"] is True
+    assert mod.openaw_blog_schedule("my-post", "2026-12-10T17:00:00Z")["ok"] is True
+    assert mod.openaw_blog_sync()["ok"] is True
+
+    urls = [c[1] for c in calls]
+    assert any(u.endswith("/api/one/docs/doc_1/to-blog") for u in urls)
+    assert any(u.endswith("/api/one/sheets/sh_1") for u in urls)
+    assert any(u.endswith("/api/one/slides") for u in urls)
+    assert any(u.endswith("/api/blogs/sync") for u in urls)

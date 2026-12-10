@@ -1,0 +1,37 @@
+id: deep-research
+version: 1.1.0
+summary: >-
+  Multi-engine keyless web research and cited report writing with optional
+  AitherOS Fusion QA synthesis (use_fusion=True / fusion_preset='balanced' via
+  POST /v1/fusion/run mode='qa' + neurons, with clean offline fallback):
+  multi-angle web sweeps, cached page extraction, same-domain mirroring, a
+  citable findings knowledge graph, and Markdown/PDF/DOCX report generation
+  (registered in the runtime with dr_* prefixes).
+runtime: awdk>=3.8.0
+install: |
+  pip install "awdk[memory]"
+  # The toolpack ships inside awdk (adk/toolpacks/deep_research) and registers
+  # its ten dr_* tools automatically when loaded by awdk or AitherOS:
+  adk pack show deep-research
+  adk chat --pack deep_research
+needs: []
+extras: [memory]
+tools:
+  - deep_research
+  - web_search
+  - fetch_url
+  - mirror_website
+  - save_finding
+  - recall
+  - knowledge_graph
+  - generate_markdown
+  - generate_pdf
+  - generate_docx
+status: preview
+licence: proprietary
+reason: >-
+  First-party Aitherium toolpack wrapping awdk/adk/templates/deep-research/engine.
+  Web search is keyless (DuckDuckGo + HTML-scrape fallback, free tier; no entitlement
+  gate). Tools are defined in the engine without prefix and registered dynamically as
+  dr_* at runtime so they never collide with AitherBrowser web_* tools.
+tier: pro

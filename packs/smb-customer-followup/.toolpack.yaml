@@ -6,8 +6,8 @@ description: >-
   personalized follow-up drafting, awdesk Decision Card batch sign-off,
   local outbox staging, and replayable .anb receipts.
 category: tool_packs
-tier: free
+tier: business
 author: Aitherium
 tags: [smb, field-kit, followup, awrise, quotes, awdesk, local-first, anb]
 tool_modules: []
-entitlements: []
+entitlements: ["smb_suite"]

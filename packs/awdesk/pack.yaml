@@ -32,3 +32,4 @@ licence: see the repository — LICENSE is not SPDX-classified
 reason: >-
   First-party Aitherium desktop client. It is the surface a person sees, not a
   service, so it declares no tools.
+tier: free

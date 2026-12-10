@@ -20,3 +20,4 @@ status: preview
 # Our client only. AnyPS5 itself (GPL-2.0-only) runs as a separate process and
 # is never shipped in this pack; the bridge is github.com/wizzense/AnyPS5 PR #1.
 licence: proprietary
+tier: pro

@@ -1,0 +1,15 @@
+name: math-swarm
+version: 0.1.0
+description: Kernel-verified evolutionary math swarm (Lean 4, Z3, SymPy, awzeal, GH Actions, AWS Lambda)
+entry: tools.py
+tools:
+  - name: math_swarm_status
+    description: Inspect Lean 4, Z3, SymPy, local awzeal (:8126), DGX Spark, AWS CLI, and GH Actions readiness.
+  - name: math_swarm_verify_lean
+    description: Mechanically verify a Lean 4 theorem/lemma against the real Lean 4 kernel (hard-rejects sorry/admit/axiom).
+  - name: math_swarm_verify_witness
+    description: Mechanically verify an abc-conjecture triple, Z3 SMT2 formula, or Ramsey graph coloring witness.
+  - name: math_swarm_run
+    description: Launch a verified evolutionary math swarm (abc_hunter, z3_search, or lean4_tactic) with JSONL survival ledger.
+  - name: math_swarm_dispatch_cloud
+    description: Dispatch distributed math-swarm verification shards to GitHub Actions matrix runners or AWS Lambda.

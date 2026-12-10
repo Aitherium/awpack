@@ -10,7 +10,6 @@ CONTRACT:
   awpack verify <id> [--dest DIR] [--json]    is the pack installed, loadable and
                                               byte-identical to what install wrote?
   awpack remove <id> [--dest DIR] [--json]    uninstall a pack from the install dir
-  awpack --version                            print version and exit
   awpack --self-test                          prove every rule can still fail
   awpack --list-verbs                         one verb per line
 
@@ -42,6 +41,19 @@ import tempfile
 from pathlib import Path
 
 VERBS = ("list", "search", "show", "install", "verify", "remove", "apply")
+REPO_VERBS = (
+    "repo",
+    "subscribe",
+    "unsubscribe",
+    "check",
+    "upgrade",
+    "hold",
+    "unhold",
+    "rollback",
+    "publish",
+    "build-ui",
+    "keygen",
+)
 
 #: Written into every installed pack: where it came from and the sha256 of its
 #: content at install time. `verify` recomputes the hash, so an installed pack
@@ -1001,31 +1013,98 @@ def _parse(argv: list[str]) -> tuple[list[str], dict]:
     return pos, opts
 
 
-def _get_version() -> str:
-    """Return the installed or source awpack version string."""
+def _find_adk_pack_manager_python() -> str | None:
+    """Locate a Python interpreter carrying ``adk.pack_manager_cli`` for repo/fleet verbs."""
+    import importlib.util
+    import subprocess
+
     try:
-        from awpack import __version__
-        return __version__
-    except ImportError:
-        from importlib import metadata
+        if importlib.util.find_spec("adk.pack_manager_cli") is not None:
+            return "__in_process__"
+    except (ImportError, ValueError):
+        pass
+
+    candidates: list[str] = []
+    for adk_bin in (
+        shutil.which("adk"),
+        "/usr/local/bin/adk",
+        "/usr/bin/adk",
+        str(Path.home() / ".local" / "bin" / "adk"),
+    ):
+        if adk_bin and Path(adk_bin).is_file():
+            try:
+                first = Path(adk_bin).read_text(encoding="utf-8", errors="ignore").splitlines()[0]
+                if first.startswith("#!"):
+                    shebang_parts = first[2:].strip().split()
+                    if shebang_parts:
+                        py = shebang_parts[-1] if shebang_parts[0].endswith("/env") else shebang_parts[0]
+                        if py not in candidates:
+                            candidates.append(py)
+            except Exception:
+                pass
+    for py_name in ("python3.11", "python3", "/usr/bin/python3"):
+        found = shutil.which(py_name) or (py_name if Path(py_name).is_file() else None)
+        if found and found not in candidates:
+            candidates.append(found)
+
+    for py in candidates:
         try:
-            return metadata.version("awpack")
-        except metadata.PackageNotFoundError:
-            return "1.0.0"
+            proc = subprocess.run(
+                [py, "-c", "import adk.pack_manager_cli"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=3,
+            )
+            if proc.returncode == 0:
+                return py
+        except Exception:
+            continue
+    return None
+
+
+def _first_verb(argv: list[str]) -> str | None:
+    skip_next = False
+    for a in argv:
+        if skip_next:
+            skip_next = False
+            continue
+        if a in ("--config", "--state-dir", "--dest", "--ref"):
+            skip_next = True
+            continue
+        if a.startswith("-"):
+            continue
+        return a
+    return None
+
+
+def _dispatch_repo_verb(argv: list[str]) -> int:
+    import subprocess
+
+    runner = _find_adk_pack_manager_python()
+    if runner == "__in_process__":
+        from adk.pack_manager_cli import main as pm_main
+        return int(pm_main(argv, prog="awpack"))
+    if runner:
+        proc = subprocess.run([runner, "-m", "adk.pack_manager_cli", *argv])
+        return int(proc.returncode)
+    print("awpack: repo/fleet package management requires awdk (adk.pack_manager_cli)", file=sys.stderr)
+    return 1
 
 
 def main(argv: list[str] | None = None, shelf: Path | None = None) -> int:
     """Main entry point."""
     argv = sys.argv[1:] if argv is None else argv
-    if "--version" in argv or "-V" in argv:
-        print(f"awpack {_get_version()}")
-        return 0
     if "--self-test" in argv:
         return _self_test()
     if "--list-verbs" in argv:
         for verb in VERBS:
             print(verb)
+        if _find_adk_pack_manager_python() is not None:
+            for verb in REPO_VERBS:
+                print(verb)
         return 0
+    if _first_verb(argv) in REPO_VERBS:
+        return _dispatch_repo_verb(argv)
     try:
         pos, opts = _parse(argv)
     except ValueError as e:

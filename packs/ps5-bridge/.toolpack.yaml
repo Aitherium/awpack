@@ -13,4 +13,5 @@ mcp_tools:
 # by file path when the pack is installed outside sys.path.
 tool_modules:
   - ps5_bridge_pack
-entitlements: []
+entitlements: ["aither_pass"]
+tier: pro

@@ -1,0 +1,33 @@
+id: fusion-coding
+name: Aither Copilot Fusion — Multi-Tier AWZ Sovereign Coding & Delivery
+version: 1.1.0
+description: >-
+  First-party AitherOS Fusion coding and delivery tool pack backed by live
+  https://127.0.0.1:8150/v1/fusion/*: run multi-tier sovereign/balanced/max
+  code edits with Platform Neurons + MCTS checkpoints + Ignis verification
+  (fusion_coding_run), inspect or update tenant routing policies and presets
+  (fusion_coding_policy), query live token/cost usage (fusion_coding_usage),
+  and execute end-to-end zeroauthy -> SalesCompel -> openaw.org -> Fusion
+  customer delivery pipelines (fusion_coding_deliver).
+category: tool_packs
+tier: professional
+author: Aitherium
+icon: cpu
+tags: [fusion, coding, router, neurons, mcts, ignis, openaw, delivery]
+
+mcp_tools:
+  - "fusion_coding_*"
+
+tool_modules: []
+entitlements: ["fusion_pro"]
+skills: []
+
+persona_fragments:
+  - >-
+    You can execute multi-tier coding and delivery workflows with fusion_coding_*
+    tools: fusion_coding_run dispatches code_edit tasks to AitherOS Fusion
+    (Neurons + MCTS checkpoints + Ignis verification); fusion_coding_policy
+    reads or updates the tenant's Sovereign/Balanced/Max routing policy and
+    lists presets; fusion_coding_usage reports live token and USD spend
+    telemetry; fusion_coding_deliver runs the zeroauthy -> SalesCompel ->
+    openaw.org -> Fusion business-to-delivery pipeline.

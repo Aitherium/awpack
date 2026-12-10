@@ -1,0 +1,26 @@
+id: fusion-coding
+version: 1.1.0
+summary: >-
+  First-party AitherOS Fusion coding and business-to-delivery tool pack:
+  multi-tier code editing (Neurons + MCTS checkpoints + Ignis), tenant policy
+  and preset management, live usage telemetry, and zeroauthy -> SalesCompel ->
+  openaw.org -> Fusion delivery pipelines.
+runtime: awdk>=3.8.0
+install: |
+  # Install and enable the fusion-coding tool pack locally:
+  adk pack build awpack/packs/fusion-coding
+  adk pack install awpack/packs/fusion-coding/dist/fusion-coding-1.0.0.tar.gz
+  adk pack enable fusion-coding
+needs: []
+extras: []
+tools:
+  - fusion_coding_run
+  - fusion_coding_policy
+  - fusion_coding_usage
+  - fusion_coding_deliver
+status: preview
+licence: proprietary
+reason: >-
+  First-party Aitherium toolpack exposing AitherOS Fusion (/v1/fusion/*)
+  coding, policy, usage, and openaw_business_pipeline delivery tools.
+tier: professional

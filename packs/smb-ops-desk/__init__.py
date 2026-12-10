@@ -365,7 +365,7 @@ cells:
       brief_id: "{brief['brief_id']}"
       open_decisions_count: {brief['open_decisions_count']}
       open_exceptions_count: {brief['open_exceptions_count']}
-      markdown_path: {json.dumps(str(brief['markdown_path']))}
+      markdown_path: "{brief['markdown_path']}"
 
   - id: "cell_owner_ack"
     type: "checkpoint"

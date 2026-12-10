@@ -20,3 +20,4 @@ status: preview
 # The pack's own code. The renderer it feeds is BeadSpace by wbern (MIT),
 # ported as @aitherium/bead-space with its LICENSE and NOTICE kept.
 licence: proprietary
+tier: free

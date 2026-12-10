@@ -22,3 +22,4 @@ tools:
   - campaign_illustrate   # a character / remembered scene -> images via curated Media Forge
 status: preview
 licence: proprietary
+tier: free

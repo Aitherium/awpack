@@ -71,3 +71,4 @@ reason: >-
   the PROFESSIONAL+ entitlement can_use_computer_use and the CRM/HAR tools need
   can_use_untether (AitherOS/config/product_billing.yaml:602-606). Self-hosting
   the container is free; driving it with pilot_* is not.
+tier: pro

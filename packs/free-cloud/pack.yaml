@@ -26,3 +26,4 @@ tools: []
 # production; per-provider terms review in its docs/en/architecture index.
 status: preview
 licence: proprietary
+tier: pro

@@ -114,11 +114,22 @@ def _token() -> str:
     # Fallback: RFC 8628 device-flow Bearer token from `adk login` (AitherIdentity)
     try:
         from adk.auth import AuthStore  # type: ignore[import-not-found]
-        prof = AuthStore().get_active_profile() or {}
-        endpoint = str(prof.get("endpoint") or "").strip().lower()
-        access_tok = str(prof.get("access_token") or "").strip()
-        if access_tok and endpoint != "local":
-            return access_tok
+        store = AuthStore()
+        candidates = []
+        active = store.get_active_profile()
+        if isinstance(active, dict):
+            candidates.append(active)
+        if hasattr(store, "list_profiles"):
+            profs = store.list_profiles()
+            if isinstance(profs, dict):
+                idp = profs.get("idp.aitherium.com")
+                if isinstance(idp, dict):
+                    candidates.insert(0, idp)
+        for prof in candidates:
+            endpoint = str(prof.get("endpoint") or "").strip().lower()
+            access_tok = str(prof.get("access_token") or "").strip()
+            if access_tok and endpoint != "local":
+                return access_tok
     except Exception:
         pass
     return ""
@@ -136,7 +147,7 @@ def _call(
     params: Optional[Dict[str, Any]] = None,
     json: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    headers: Dict[str, str] = {"Accept": "application/json", "User-Agent": "awpack-openaw/0.2.0"}
+    headers: Dict[str, str] = {"Accept": "application/json", "User-Agent": "awpack-openaw/0.3.0"}
     tok = _token()
     if tok:
         headers["Authorization"] = f"Bearer {tok}"
@@ -479,6 +490,422 @@ def openaw_members(
     return {"ok": False, "status": 400, "error": "action must be list, add, role, or remove"}
 
 
+# ── AitherOne Microsoft Office Suite tools (Docs, Sheets, Slides, Notebooks, Tables, Proposals) ──
+
+
+def openaw_one_status(project: str = "aitherium") -> dict:
+    """Inspect AitherOne Office Suite status, counts (docs, sheets, slides, notebooks, tables, proposals, blogs), and connected spirits for a workspace."""
+    return _call("GET", "/api/one/status", auth_required=False, params={"project": (project or "aitherium").strip()})
+
+
+def openaw_one_notebooks(
+    project: str = "aitherium",
+    action: str = "list",
+    title: str = "",
+    description: str = "",
+    icon: str = "📓",
+) -> dict:
+    """List or create AitherOne collaborative notebooks in an openAW workspace (e.g. 'aitherium' or 'openaw').
+    action: list | create."""
+    proj = (project or "aitherium").strip()
+    act = (action or "list").strip().lower()
+    if act == "list":
+        return _call("GET", "/api/one/notebooks", auth_required=False, params={"project": proj})
+    if act == "create":
+        if not title.strip():
+            return {"ok": False, "status": 400, "error": "title is required when action='create'"}
+        return _call(
+            "POST",
+            "/api/one/notebooks",
+            auth_required=True,
+            json={"project": proj, "title": title.strip(), "description": description, "icon": icon},
+        )
+    return {"ok": False, "status": 400, "error": "action must be list or create"}
+
+
+def openaw_one_docs(
+    project: str = "aitherium",
+    action: str = "list",
+    doc_id: str = "",
+    title: str = "",
+    content_md: str = "",
+    summary: str = "",
+    q: str = "",
+) -> dict:
+    """List, read, create, or update AitherOne documents (unified with openAW Docs).
+    action: list | get | create | update."""
+    proj = (project or "aitherium").strip()
+    act = (action or "list").strip().lower()
+    if act == "list":
+        params: Dict[str, Any] = {"project": proj}
+        if q.strip():
+            params["q"] = q.strip()
+        return _call("GET", "/api/one/docs", auth_required=False, params=params)
+    if act == "get":
+        if not doc_id.strip():
+            return {"ok": False, "status": 400, "error": "doc_id is required when action='get'"}
+        return _call("GET", f"/api/one/docs/{urllib.parse.quote(doc_id.strip(), safe='')}", auth_required=False)
+    if act == "create":
+        if not title.strip():
+            return {"ok": False, "status": 400, "error": "title is required when action='create'"}
+        return _call(
+            "POST",
+            "/api/one/docs",
+            auth_required=True,
+            json={"project": proj, "title": title.strip(), "content_md": content_md},
+        )
+    if act == "update":
+        if not doc_id.strip():
+            return {"ok": False, "status": 400, "error": "doc_id is required when action='update'"}
+        payload: Dict[str, Any] = {"summary": summary or "Updated via openaw pack"}
+        if title.strip():
+            payload["title"] = title.strip()
+        if content_md:
+            payload["content_md"] = content_md
+        return _call(
+            "PUT",
+            f"/api/one/docs/{urllib.parse.quote(doc_id.strip(), safe='')}",
+            auth_required=True,
+            json=payload,
+        )
+    return {"ok": False, "status": 400, "error": "action must be list, get, create, or update"}
+
+
+def openaw_one_propose_edit(
+    doc_id: str,
+    summary: str,
+    proposed_md: str,
+    proposer: str = "vera",
+) -> dict:
+    """File a tracked-change Markdown proposal on an AitherOne document for human 1-click Accept/Reject (never silently overwrites)."""
+    if not doc_id.strip() or not summary.strip() or not proposed_md:
+        return {"ok": False, "status": 400, "error": "doc_id, summary, and proposed_md are required"}
+    did = urllib.parse.quote(doc_id.strip(), safe="")
+    return _call(
+        "POST",
+        f"/api/one/docs/{did}/proposals",
+        auth_required=True,
+        json={"summary": summary.strip(), "proposed_md": proposed_md, "proposer": (proposer or "vera").strip()},
+    )
+
+
+def openaw_one_promote_to_blog(
+    doc_id: str,
+    track: str = "",
+    status: str = "draft",
+    scheduled_for: str = "",
+    author: str = "vera",
+    tags: Optional[List[str]] = None,
+) -> dict:
+    """Promote an AitherOne document directly into openAW Dual-Blog Studio (/blogs) on the Engineering or Journal track."""
+    if not doc_id.strip():
+        return {"ok": False, "status": 400, "error": "doc_id is required"}
+    did = urllib.parse.quote(doc_id.strip(), safe="")
+    payload: Dict[str, Any] = {"status": status or "draft", "author": author or "vera"}
+    if track.strip():
+        payload["track"] = track.strip()
+    if scheduled_for.strip():
+        payload["scheduled_for"] = scheduled_for.strip()
+    if tags:
+        payload["tags"] = list(tags)
+    return _call("POST", f"/api/one/docs/{did}/to-blog", auth_required=True, json=payload)
+
+
+def openaw_one_sheets(
+    project: str = "aitherium",
+    action: str = "list",
+    sheet_id: str = "",
+    title: str = "",
+    description: str = "",
+    cells: Optional[Dict[str, Any]] = None,
+) -> dict:
+    """Manage AitherOne Sheets (Excel replacement with live formulas =SUM, =AVERAGE, =IF, =ROUND).
+    action: list | get | create | update_cells."""
+    proj = (project or "aitherium").strip()
+    act = (action or "list").strip().lower()
+    if act == "list":
+        return _call("GET", "/api/one/sheets", auth_required=False, params={"project": proj})
+    if act == "get":
+        if not sheet_id.strip():
+            return {"ok": False, "status": 400, "error": "sheet_id is required when action='get'"}
+        return _call("GET", f"/api/one/sheets/{urllib.parse.quote(sheet_id.strip(), safe='')}", auth_required=False)
+    if act == "create":
+        if not title.strip():
+            return {"ok": False, "status": 400, "error": "title is required when action='create'"}
+        return _call(
+            "POST",
+            "/api/one/sheets",
+            auth_required=True,
+            json={"project": proj, "title": title.strip(), "description": description, "cells": dict(cells or {})},
+        )
+    if act == "update_cells":
+        if not sheet_id.strip():
+            return {"ok": False, "status": 400, "error": "sheet_id is required when action='update_cells'"}
+        payload: Dict[str, Any] = {"merge_cells": dict(cells or {})}
+        if title.strip():
+            payload["title"] = title.strip()
+        return _call(
+            "PUT",
+            f"/api/one/sheets/{urllib.parse.quote(sheet_id.strip(), safe='')}",
+            auth_required=True,
+            json=payload,
+        )
+    return {"ok": False, "status": 400, "error": "action must be list, get, create, or update_cells"}
+
+
+def openaw_one_slides(
+    project: str = "aitherium",
+    action: str = "list",
+    deck_id: str = "",
+    title: str = "",
+    description: str = "",
+    theme: str = "obsidian",
+    slides: Optional[List[Dict[str, Any]]] = None,
+) -> dict:
+    """Manage AitherOne Slides (PowerPoint replacement with Obsidian themes & Presenter Mode).
+    action: list | get | create | update."""
+    proj = (project or "aitherium").strip()
+    act = (action or "list").strip().lower()
+    if act == "list":
+        return _call("GET", "/api/one/slides", auth_required=False, params={"project": proj})
+    if act == "get":
+        if not deck_id.strip():
+            return {"ok": False, "status": 400, "error": "deck_id is required when action='get'"}
+        return _call("GET", f"/api/one/slides/{urllib.parse.quote(deck_id.strip(), safe='')}", auth_required=False)
+    if act == "create":
+        if not title.strip():
+            return {"ok": False, "status": 400, "error": "title is required when action='create'"}
+        payload: Dict[str, Any] = {"project": proj, "title": title.strip(), "description": description, "theme": theme or "obsidian"}
+        if slides is not None:
+            payload["slides"] = list(slides)
+        return _call("POST", "/api/one/slides", auth_required=True, json=payload)
+    if act == "update":
+        if not deck_id.strip():
+            return {"ok": False, "status": 400, "error": "deck_id is required when action='update'"}
+        payload = {}
+        if title.strip():
+            payload["title"] = title.strip()
+        if description:
+            payload["description"] = description
+        if theme:
+            payload["theme"] = theme
+        if slides is not None:
+            payload["slides"] = list(slides)
+        return _call("PUT", f"/api/one/slides/{urllib.parse.quote(deck_id.strip(), safe='')}", auth_required=True, json=payload)
+    return {"ok": False, "status": 400, "error": "action must be list, get, create, or update"}
+
+
+def openaw_one_databases(
+    project: str = "aitherium",
+    action: str = "list",
+    database_id: str = "",
+    name: str = "",
+    columns: Optional[List[Dict[str, Any]]] = None,
+    cells: Optional[Dict[str, Any]] = None,
+) -> dict:
+    """List/create AitherOne structured tables and read/append typed rows.
+    action: list | create | rows | add_row."""
+    proj = (project or "aitherium").strip()
+    act = (action or "list").strip().lower()
+    if act == "list":
+        return _call("GET", "/api/one/databases", auth_required=False, params={"project": proj})
+    if act == "create":
+        if not name.strip():
+            return {"ok": False, "status": 400, "error": "name is required when action='create'"}
+        payload: Dict[str, Any] = {"project": proj, "name": name.strip()}
+        if columns:
+            payload["columns"] = list(columns)
+        return _call("POST", "/api/one/databases", auth_required=True, json=payload)
+    if not database_id.strip():
+        return {"ok": False, "status": 400, "error": f"database_id is required when action='{act}'"}
+    did = urllib.parse.quote(database_id.strip(), safe="")
+    if act == "rows":
+        return _call("GET", f"/api/one/databases/{did}/rows", auth_required=False)
+    if act == "add_row":
+        return _call("POST", f"/api/one/databases/{did}/rows", auth_required=True, json={"cells": dict(cells or {})})
+    return {"ok": False, "status": 400, "error": "action must be list, create, rows, or add_row"}
+
+
+# ── Dual-Blog Studio tools (Multi-Tenant Publications + Engineering vs. Journal + Substack CMS) ──
+
+
+def openaw_blog_sites() -> dict:
+    """List all Dual-Blog publications on openAW (hosted URLs /b/<slug>, Substack RSS import URLs, JSON Feed 1.1 URLs)."""
+    return _call("GET", "/api/blogs/sites", auth_required=False)
+
+
+def openaw_blog_create_site(
+    name: str,
+    slug: str = "",
+    description: str = "",
+    project_slug: str = "",
+    hosting_mode: str = "openaw_hosted",
+    website_url: str = "",
+    import_rss_url: str = "",
+    substack_url: str = "",
+    substack_track: str = "journal",
+    eng_label: str = "Engineering",
+    journal_label: str = "Journal",
+    publish_webhook_url: str = "",
+    github_repo: str = "",
+) -> dict:
+    """Self-serve create your own Dual-Blog publication on openAW (hosted free at /b/<slug>, connected to Substack via RSS, or headless JSON Feed + webhook for your own website)."""
+    if not name.strip():
+        return {"ok": False, "status": 400, "error": "name is required"}
+    payload: Dict[str, Any] = {
+        "name": name.strip(),
+        "description": description,
+        "hosting_mode": hosting_mode or "openaw_hosted",
+        "substack_track": substack_track or "journal",
+        "eng_label": eng_label or "Engineering",
+        "journal_label": journal_label or "Journal",
+    }
+    if slug.strip():
+        payload["slug"] = slug.strip()
+    if project_slug.strip():
+        payload["project_slug"] = project_slug.strip()
+    if website_url.strip():
+        payload["website_url"] = website_url.strip()
+    if import_rss_url.strip():
+        payload["import_rss_url"] = import_rss_url.strip()
+    if substack_url.strip():
+        payload["substack_url"] = substack_url.strip()
+    if publish_webhook_url.strip():
+        payload["publish_webhook_url"] = publish_webhook_url.strip()
+    if github_repo.strip():
+        payload["github_repo"] = github_repo.strip()
+    return _call("POST", "/api/blogs/sites", auth_required=True, json=payload)
+
+
+def openaw_blog_configure_site(
+    site: str,
+    name: Optional[str] = None,
+    description: Optional[str] = None,
+    hosting_mode: Optional[str] = None,
+    website_url: Optional[str] = None,
+    import_rss_url: Optional[str] = None,
+    substack_url: Optional[str] = None,
+    substack_track: Optional[str] = None,
+    eng_label: Optional[str] = None,
+    journal_label: Optional[str] = None,
+    publish_webhook_url: Optional[str] = None,
+    github_repo: Optional[str] = None,
+) -> dict:
+    """Update hosting_mode, website_url, Substack URL/track, RSS import URL, or publish webhook on a publication you own."""
+    if not site.strip():
+        return {"ok": False, "status": 400, "error": "site slug is required"}
+    payload: Dict[str, Any] = {}
+    for k, v in (
+        ("name", name),
+        ("description", description),
+        ("hosting_mode", hosting_mode),
+        ("website_url", website_url),
+        ("import_rss_url", import_rss_url),
+        ("substack_url", substack_url),
+        ("substack_track", substack_track),
+        ("eng_label", eng_label),
+        ("journal_label", journal_label),
+        ("publish_webhook_url", publish_webhook_url),
+        ("github_repo", github_repo),
+    ):
+        if v is not None:
+            payload[k] = v
+    return _call("PATCH", f"/api/blogs/sites/{urllib.parse.quote(site.strip(), safe='')}", auth_required=True, json=payload)
+
+
+def openaw_blog_list(track: str = "", status: str = "", q: str = "", limit: int = 50, site: str = "aitherium") -> dict:
+    """List blog posts in openAW Dual-Blog Studio for a publication (`site`, default 'aitherium')."""
+    params: Dict[str, Any] = {"limit": max(1, min(200, int(limit))), "site": (site or "aitherium").strip()}
+    if track.strip():
+        params["track"] = track.strip()
+    if status.strip():
+        params["status"] = status.strip()
+    if q.strip():
+        params["q"] = q.strip()
+    return _call("GET", "/api/blogs", auth_required=False, params=params)
+
+
+def openaw_blog_get(slug: str, site: str = "aitherium") -> dict:
+    """Fetch a single blog post (including Markdown body, track, and Substack sync state) from Dual-Blog Studio."""
+    if not slug.strip():
+        return {"ok": False, "status": 400, "error": "slug is required"}
+    return _call(
+        "GET",
+        f"/api/blogs/{urllib.parse.quote(slug.strip(), safe='')}",
+        auth_required=False,
+        params={"site": (site or "aitherium").strip()},
+    )
+
+
+def openaw_blog_upsert(
+    slug: str,
+    title: str,
+    track: str = "",
+    status: str = "draft",
+    excerpt: str = "",
+    content_md: str = "",
+    tags: Optional[List[str]] = None,
+    author: str = "vera",
+    published_at: str = "",
+    substack_sync: str = "",
+    site: str = "aitherium",
+) -> dict:
+    """Create or update a blog post in a Dual-Blog Studio publication (Engineering vs. Journal track)."""
+    if not slug.strip() or not title.strip():
+        return {"ok": False, "status": 400, "error": "slug and title are required"}
+    payload: Dict[str, Any] = {
+        "site": (site or "aitherium").strip(),
+        "slug": slug.strip(),
+        "title": title.strip(),
+        "status": status or "draft",
+        "excerpt": excerpt,
+        "content_md": content_md,
+        "author": author or "vera",
+        "tags": list(tags or []),
+    }
+    if track.strip():
+        payload["track"] = track.strip()
+    if published_at.strip():
+        payload["published_at"] = published_at.strip()
+    if substack_sync.strip():
+        payload["substack_sync"] = substack_sync.strip()
+    return _call("POST", "/api/blogs", auth_required=True, json=payload)
+
+
+def openaw_blog_set_track(slug: str, track: str, substack_sync: str = "", site: str = "aitherium") -> dict:
+    """Move a blog post between 'engineering' and 'journal' tracks (and optionally override substack_sync: auto | skip | synced)."""
+    if not slug.strip() or not track.strip():
+        return {"ok": False, "status": 400, "error": "slug and track are required"}
+    payload: Dict[str, Any] = {"track": track.strip()}
+    if substack_sync.strip():
+        payload["substack_sync"] = substack_sync.strip()
+    return _call(
+        "PATCH",
+        f"/api/blogs/{urllib.parse.quote(slug.strip(), safe='')}",
+        auth_required=True,
+        params={"site": (site or "aitherium").strip()},
+        json=payload,
+    )
+
+
+def openaw_blog_schedule(slug: str, published_at: str, status: str = "scheduled", site: str = "aitherium") -> dict:
+    """Schedule (or publish) a Dual-Blog Studio post at an ISO-8601 UTC timestamp."""
+    if not slug.strip() or not published_at.strip():
+        return {"ok": False, "status": 400, "error": "slug and published_at are required"}
+    return _call(
+        "PATCH",
+        f"/api/blogs/{urllib.parse.quote(slug.strip(), safe='')}",
+        auth_required=True,
+        params={"site": (site or "aitherium").strip()},
+        json={"published_at": published_at.strip(), "status": status or "scheduled"},
+    )
+
+
+def openaw_blog_sync(site: str = "aitherium") -> dict:
+    """Trigger a live RSS + Substack archive sync for a publication in openAW Dual-Blog Studio."""
+    return _call("POST", "/api/blogs/sync", auth_required=True, json={"site": (site or "aitherium").strip()})
+
+
 TOOLS = (
     openaw_me,
     openaw_projects,
@@ -498,6 +925,23 @@ TOOLS = (
     openaw_invites,
     openaw_accept_invite,
     openaw_members,
+    openaw_one_status,
+    openaw_one_notebooks,
+    openaw_one_docs,
+    openaw_one_propose_edit,
+    openaw_one_promote_to_blog,
+    openaw_one_sheets,
+    openaw_one_slides,
+    openaw_one_databases,
+    openaw_blog_sites,
+    openaw_blog_create_site,
+    openaw_blog_configure_site,
+    openaw_blog_list,
+    openaw_blog_get,
+    openaw_blog_upsert,
+    openaw_blog_set_track,
+    openaw_blog_schedule,
+    openaw_blog_sync,
 )
 
 _READ_TOOLS = {
@@ -510,6 +954,10 @@ _READ_TOOLS = {
     "openaw_recall",
     "openaw_edge_runtime",
     "openaw_awflow_plan",
+    "openaw_one_status",
+    "openaw_blog_sites",
+    "openaw_blog_list",
+    "openaw_blog_get",
 }
 
 

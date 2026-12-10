@@ -1,13 +1,14 @@
 id: openaw
-name: openAW — Open Access World
-version: 0.2.0
+name: openAW — Open Access World & AitherOne Office
+version: 0.3.1
 description: >-
-  Read and manage openAW public and private projects, channels, chat messages,
-  update/roadmap/RFC threads, members, and invite links from any awdk agent.
+  Read and manage openAW public and private projects, channels, threads,
+  AitherOne Microsoft Office Suite (Docs, Sheets, Slides, Notebooks, Tables, Proposals),
+  and Dual-Blog Studio (Engineering vs. Journal + Substack) from Lyra, Vera, Hera, or any awdk agent.
 category: tool_packs
 tier: free
 author: Aitherium
-tags: [openaw, collaboration, projects, mcp, communities]
+tags: [openaw, aitherone, office, blogs, cms, collaboration, projects, mcp, communities]
 mcp_tools:
   - "openaw_*"
 tool_modules: []

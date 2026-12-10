@@ -21,8 +21,8 @@ from typing import Any, Dict
 import pytest
 import yaml
 
-AWPACK_ROOT = Path(__file__).resolve().parents[1]
-REPO = AWPACK_ROOT.parent
+REPO = Path(__file__).resolve().parents[2]
+AWPACK_ROOT = REPO / "awpack"
 PACKS_DIR = AWPACK_ROOT / "packs"
 
 if str(AWPACK_ROOT) not in sys.path:
@@ -49,20 +49,8 @@ def _load_pack(pack_id: str):
 
 
 def _assert_valid_awdesk_card(card_dict: Dict[str, Any]) -> None:
-    """Confirm the Decision Card payload round-trips through adk.decisions.store.DecisionCard when available."""
-    try:
-        from adk.decisions.store import DecisionCard  # type: ignore[import-not-found]
-    except ImportError:
-        assert str(card_dict.get("id", "")).startswith("d-")
-        assert card_dict.get("title")
-        assert card_dict.get("kind") == "decision"
-        options = card_dict.get("options") or []
-        assert len(options) >= 2
-        option_keys = {opt.get("key") for opt in options if isinstance(opt, dict)}
-        assert card_dict.get("default_key") in option_keys
-        assert card_dict.get("dedupe_key")
-        assert card_dict.get("subject")
-        return
+    """Confirm the Decision Card payload round-trips through real adk.decisions.store.DecisionCard."""
+    from adk.decisions.store import DecisionCard  # type: ignore[import-not-found]
 
     card = DecisionCard.from_dict(card_dict)
     assert card.id.startswith("d-")

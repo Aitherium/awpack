@@ -1,12 +1,12 @@
 id: openaw
-version: 0.2.0
+version: 0.3.1
 summary: >-
-  openAW collaboration pack for agents: manage public and private projects,
-  channels, messages, forum threads (updates, roadmap, RFCs), members, and
-  invite links via the openAW REST API and Streamable HTTP MCP server.
+  openAW collaboration, AitherOne Office Suite (Docs, Sheets, Slides, Notebooks, Tables, Proposals),
+  and Dual-Blog Studio (Engineering vs. Journal + Substack) tool pack for Lyra, Vera, Hera, and awdk agents.
 runtime: awdk>=3.7.0
 install: |
   pip install awdk httpx
+  # Sign in with `adk login` (RFC 8628 device flow) or store OPENAW_PAT in AitherSecrets:
   # Create a Personal Access Token (oaw_pat_...) at https://www.openaw.org (Account -> API / MCP tokens)
   export OPENAW_PAT="oaw_pat_..."
   adk pack install ./awpack/packs/openaw
@@ -31,5 +31,23 @@ tools:
   - openaw_invites
   - openaw_accept_invite
   - openaw_members
+  - openaw_one_status
+  - openaw_one_notebooks
+  - openaw_one_docs
+  - openaw_one_propose_edit
+  - openaw_one_promote_to_blog
+  - openaw_one_sheets
+  - openaw_one_slides
+  - openaw_one_databases
+  - openaw_blog_sites
+  - openaw_blog_create_site
+  - openaw_blog_configure_site
+  - openaw_blog_list
+  - openaw_blog_get
+  - openaw_blog_upsert
+  - openaw_blog_set_track
+  - openaw_blog_schedule
+  - openaw_blog_sync
 status: preview
 licence: Apache-2.0
+tier: free

@@ -321,7 +321,7 @@ spec:
     decision_card_id: "{card['id']}"
     operator: "{card.get('answered_by') or 'pending'}"
     decision: "{card.get('answer') or 'pending'}"
-    export_path: {json.dumps(str(order.get('export_path') or ''))}
+    export_path: "{order.get('export_path') or ''}"
 
 cells:
   - id: "cell_extract"

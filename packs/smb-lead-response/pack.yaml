@@ -20,3 +20,4 @@ tools:
   - smb_lead_receipt
 status: preview
 licence: Apache-2.0
+tier: business

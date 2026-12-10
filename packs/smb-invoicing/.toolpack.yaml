@@ -6,8 +6,8 @@ description: >-
   and math anomaly detection, awdesk Decision Card approval gates, accounting
   CSV/JSON export (zero cloud egress), and replayable .anb receipts.
 category: tool_packs
-tier: free
+tier: business
 author: Aitherium
 tags: [smb, field-kit, invoicing, accounting, receipts, awdesk, local-first, anb]
 tool_modules: []
-entitlements: []
+entitlements: ["smb_suite"]

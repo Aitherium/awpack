@@ -46,3 +46,4 @@ reason: >-
   Third-party product from the OccupySaaS community. Upstream Apache-2.0; the
   pack records how to run it and gives it a shelf entry, and grants no hosting
   or trademark right (see AitherOS/config/orgs/occupysaas.yaml not_offered).
+tier: free

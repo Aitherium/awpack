@@ -6,8 +6,8 @@ description: >-
   proposal, awdesk Decision Card sign-off before send, SalesCompel-compatible
   local CRM logging, and replayable .anb receipts.
 category: tool_packs
-tier: free
+tier: business
 author: Aitherium
 tags: [smb, field-kit, leads, crm, salescompel, awdesk, local-first, anb]
 tool_modules: []
-entitlements: []
+entitlements: ["smb_suite"]

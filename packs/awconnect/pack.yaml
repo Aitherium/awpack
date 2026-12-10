@@ -30,3 +30,4 @@ reason: >-
   Distribution is the browser extension itself. It is a client surface, not a
   service, so it declares no tools; the capabilities behind it belong to the
   daemon it pairs with.
+tier: free

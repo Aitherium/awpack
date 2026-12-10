@@ -1,0 +1,27 @@
+id: math-swarm
+version: 0.1.0
+summary: >-
+  Kernel-verified evolutionary math swarm for AitherOS: fans out thousands to
+  100,000+ candidate proofs, definitions, and witnesses across local awzeal /
+  DGX Spark, GitHub Actions matrix shards, and AWS Lambda workers, gated by
+  hard mechanical verifiers (Lean 4 kernel, Z3 SMT, SymPy/abc/Ramsey).
+runtime: awdk>=3.8.0
+install: |
+  adk pack build awpack/packs/math-swarm
+  adk pack install awpack/packs/math-swarm/dist/math-swarm-0.1.0.tar.gz
+  adk pack enable math-swarm
+needs: []
+extras: []
+tools:
+  - math_swarm_status
+  - math_swarm_verify_lean
+  - math_swarm_verify_witness
+  - math_swarm_run
+  - math_swarm_dispatch_cloud
+status: preview
+licence: Apache-2.0
+tier: free
+entitlements: []
+reason: >-
+  Open-source kernel-verified math research swarm (Lean 4, Z3, SymPy) with
+  local awzeal + GitHub Actions + AWS Lambda distributed verifier fan-out.

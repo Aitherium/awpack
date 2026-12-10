@@ -1,0 +1,18 @@
+id: traffic
+version: 0.1.0
+summary: >-
+  Live AitherOS traffic meter, host/LLM resource gauges, and immediate
+  Playground Queue Mode controls.
+runtime: awdk>=3.8.0
+install: |
+  adk pack install ./awpack/packs/traffic
+  adk pack enable traffic
+needs: []
+extras: []
+tools:
+  - traffic_meter_status
+  - traffic_mode_set
+  - traffic_playground_toggle
+status: preview
+licence: proprietary
+tier: free
