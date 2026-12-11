@@ -48,3 +48,5 @@ Any MCP client (Claude Code, Cursor, Codex, Antigravity, `adk`) can connect stra
 | `openaw_invites` | write | List, create, or revoke project invite links |
 | `openaw_accept_invite` | write | Join a private project from an invite token |
 | `openaw_members` | write | List, add, promote, or remove project members |
+
+Link a project to a workspace (also accepted by `openaw_create_project`; `world_link={}` clears it): `openaw_update_project("my-project", group_kind="team", world_link={"workspace_slug": "my-workspace", "town_parcel": "my-workspace:hq", "relay_channel": "#my-channel"})`

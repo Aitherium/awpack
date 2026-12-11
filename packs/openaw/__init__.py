@@ -204,15 +204,62 @@ def openaw_projects() -> dict:
     return _call("GET", "/api/projects", auth_required=False)
 
 
+_WORLD_LINK_KEYS = ("workspace_slug", "town_parcel", "relay_channel")
+
+
+def _put_world_fields(
+    body: Dict[str, Any],
+    group_kind: Optional[str],
+    world_link: Any,
+) -> Optional[Dict[str, Any]]:
+    """Add group_kind / world_link to a project request body. None is not sent,
+    and neither is an empty group_kind. Returns an error result when world_link
+    is malformed, else None."""
+    if group_kind:
+        body["group_kind"] = group_kind
+    not_an_object = {"ok": False, "status": 400, "error": "world_link must be an object"}
+    if isinstance(world_link, str):
+        # A tool schema can advertise this argument as a string, so a caller that
+        # follows it sends the object as JSON text. "" and "null" mean not given.
+        if not world_link.strip():
+            return None
+        import json as _json
+
+        try:
+            world_link = _json.loads(world_link)
+        except ValueError:
+            return not_an_object
+    if world_link is None:
+        return None
+    if not isinstance(world_link, dict):
+        return not_an_object
+    unknown = [str(k) for k in world_link if k not in _WORLD_LINK_KEYS]
+    if unknown:
+        allowed = ", ".join(_WORLD_LINK_KEYS)
+        return {
+            "ok": False,
+            "status": 400,
+            "error": f"world_link has unknown key(s) {', '.join(unknown)}; allowed: {allowed}",
+        }
+    # The API merges an object into the stored link, so an empty object would
+    # change nothing there: JSON null is what removes the link.
+    body["world_link"] = dict(world_link) if world_link else None
+    return None
+
+
 def openaw_create_project(
     name: str,
     visibility: str = "private",
     description: str = "",
     repo: str = "",
     slug: str = "",
+    group_kind: Optional[str] = None,
+    world_link: Optional[Dict[str, Any]] = None,
 ) -> dict:
     """Create an openAW project with starter channels and yourself as owner.
-    visibility: private | unlisted | public. repo: optional GitHub owner/name."""
+    visibility: private | unlisted | public. repo: optional GitHub owner/name.
+    group_kind: community | team | family.
+    world_link: object (or its JSON text) with workspace_slug, town_parcel, relay_channel."""
     body: Dict[str, Any] = {
         "name": name,
         "visibility": visibility,
@@ -222,6 +269,9 @@ def openaw_create_project(
         body["repo"] = repo
     if slug:
         body["slug"] = slug
+    err = _put_world_fields(body, group_kind, world_link)
+    if err:
+        return err
     return _call("POST", "/api/projects", auth_required=True, json=body)
 
 
@@ -232,9 +282,15 @@ def openaw_update_project(
     visibility: Optional[str] = None,
     join_policy: Optional[str] = None,
     discussion_policy: Optional[str] = None,
+    group_kind: Optional[str] = None,
+    world_link: Optional[Dict[str, Any]] = None,
 ) -> dict:
     """Update settings on an openAW project you lead or own (visibility, join_policy,
-    discussion_policy, description, or GitHub repo)."""
+    discussion_policy, description, GitHub repo, group_kind, or world_link).
+    group_kind (owner only): community | team | family.
+    world_link: object (or its JSON text) with workspace_slug, town_parcel, relay_channel.
+    Given world_link keys are merged into the stored link, a key set to "" is
+    removed, and {} clears the whole link."""
     body: Dict[str, Any] = {}
     for k, v in (
         ("description", description),
@@ -245,6 +301,9 @@ def openaw_update_project(
     ):
         if v is not None:
             body[k] = v
+    err = _put_world_fields(body, group_kind, world_link)
+    if err:
+        return err
     if not body:
         return {"ok": False, "status": 400, "error": "Provide at least one field to update"}
     slug = urllib.parse.quote(project.strip(), safe="")
