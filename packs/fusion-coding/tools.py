@@ -26,6 +26,7 @@ VALID_PRESETS = ("sovereign", "balanced", "max")
 def _fusion_base_url() -> str:
     raw = (
         os.environ.get("AITHER_FUSION_URL")
+        or os.environ.get("AWROUTER_URL")
         or os.environ.get("AITHER_ROUTER_URL")
         or DEFAULT_FUSION_BASE_URL
     ).strip()
