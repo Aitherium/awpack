@@ -19,7 +19,6 @@ Install one pack and run it. Each carries its own manifest, licence and version,
 - [awdk](https://aitherium.github.io/awdk/) — Build AI agent fleets — 3 lines, any backend, local or cloud.
 - [awskills](https://aitherium.github.io/awskills/) — Portable agent skills — self-contained procedures an agent loads on demand.
 - [awsh](https://aitherium.github.io/awsh/) — Your terminal answers you -- type a question where a command would go.
-- [awcap](https://aitherium.github.io/awcap/) — Describe a capability once; call it the same way from CLI, Python, MCP and relay.
 - [gawbbonet](https://aitherium.github.io/gawbbonet/) — GobboNet campaigns with a real agent brain — scoped memory, graph recall.
 
 ## Where it lives
