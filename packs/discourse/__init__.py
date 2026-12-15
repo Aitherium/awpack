@@ -1,0 +1,36 @@
+"""First-party awpack tool pack for awdiscourse."""
+from .tools import (
+    discourse_about,
+    discourse_categories,
+    discourse_create_topic,
+    discourse_draft_reply,
+    discourse_latest,
+    discourse_oidc_config,
+    discourse_post_reply,
+    discourse_quadlet_render,
+    discourse_safeguards_annual_report,
+    discourse_safeguards_verify_egress,
+    discourse_safeguards_verify_seal,
+    discourse_search,
+    discourse_signx_draft_note,
+    discourse_signx_oidc_config,
+    discourse_topic,
+)
+
+__all__ = [
+    "discourse_about",
+    "discourse_categories",
+    "discourse_create_topic",
+    "discourse_draft_reply",
+    "discourse_latest",
+    "discourse_oidc_config",
+    "discourse_post_reply",
+    "discourse_quadlet_render",
+    "discourse_safeguards_annual_report",
+    "discourse_safeguards_verify_egress",
+    "discourse_safeguards_verify_seal",
+    "discourse_search",
+    "discourse_signx_draft_note",
+    "discourse_signx_oidc_config",
+    "discourse_topic",
+]

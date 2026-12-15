@@ -117,13 +117,11 @@ awpack install hello-community --allow-community
 | `awconnect` | preview | MIT | Browser extension that hands an agent the page you are looking at, pairing over loopback to a local daemon |
 | `awdesk` | preview | repo `LICENSE` | Aither desktop companion: tray app with an avatar, decision cards, and a browser bridge |
 | `awnode` | preview | MIT | Lightweight local gateway putting a machine's hardware and model backends behind one endpoint and MCP tools |
-| `awpatch` | published | Apache-2.0 | Signed security-patch operations (`awpatch_verify`, `awpatch_status`, `awpatch_apply`, `awpatch_rollback`, `awpatch_export_awpack`) with fail-closed `awseal` Ed25519 verification, `RED->PATCH->GREEN` proof receipts, approval-gated prod rollout, and distributable `.awpack` export |
 | `bead-space` | preview | proprietary | BeadSpace for agents: read the platform's work universe and add, update, and link beads |
 | `deep-research` | preview | proprietary | Multi-engine keyless web research and cited report writing (`dr_*` tools: sweeps, extraction, findings graph, Markdown/PDF/DOCX reports) |
 | `dgg-research` | preview | proprietary | Documentary-record research agent: resolve people to actors, quote verbatim before interpreting, and record corpus-scoped nulls |
 | `free-cloud` | preview | proprietary | Run FreeLLMAPI locally as `awdk`'s non-local route — local model first, your own free-tier keys next, paid API last |
 | `gobbonet` | preview | proprietary | GobboNet's chat on an agent loop: campaign memory scoped by who knows what, plus character-card and lorebook import/export |
-| `microsec_playbook` | published | Apache-2.0 | Autonomous zero-to-verified Awzeal MicroSec setup playbook & ToolPack (`microsec_playbook_*`): honest degraded-lane preflight, 13 KB WASM / 15 KB zero-libc static ELF build, 3h Autonomous SOC bootstrap, 6-gate E2E verification with live Tier-2 inference health/latency gate, and B2-gated HF release staging |
 | `persona` | preview | proprietary | Desktop avatar bridge for Persona: control a VRM avatar's state, animation, voice, and audio over HTTP loopback |
 | `ps5-bridge` | preview | proprietary | Let an agent play a relinked PS5 title you own: watch frames and hold buttons through the AnyPS5 Aither bridge (bring your own dump) |
 | `salescompel` | preview | Apache-2.0 | Build and run SalesCompel (OccupySaaS Go/PostgreSQL CRM candidate) from source; records how to run it without vendoring or hosting |

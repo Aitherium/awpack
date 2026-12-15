@@ -1,0 +1,55 @@
+id: discourse
+version: 0.1.0
+summary: >-
+  Run and drive a self-hosted Discourse community forum (GPL-2.0-or-later,
+  isolated OCI container) alongside AitherOS with OpenID Connect SSO,
+  AitherSMTP mail, HMAC-SHA256 verified webhooks, fail-closed agent write gates,
+  and awcrowd read-only synthesis via awdiscourse.
+runtime: awdk>=3.8.0
+install: |
+  # Install the zero-dependency Apache-2.0 client, CLI, MCP server and Quadlet renderer:
+  pip install -e AitherOS/packages/awdiscourse
+  awdiscourse self-test
+
+  # Render sovereign Podman Quadlets (Discourse OCI + PostgreSQL + Valkey) without
+  # running upstream discourse_docker's root-Docker launcher on the host:
+  awdiscourse quadlet-render \
+    --hostname forums.aitherium.com \
+    --admin-email admin@aitherium.com \
+    --mode standalone \
+    --port 8377 \
+    --out /etc/containers/systemd/
+
+  # Emit Discourse core OpenID Connect settings for AitherIdentity (or zeroauthy):
+  awdiscourse oidc-config \
+    --hostname forums.aitherium.com \
+    --issuer https://idp.aitherium.com/identity \
+    --client-id awdiscourse-forums
+
+  # Register the pack with awdk:
+  adk pack install ./awpack/packs/discourse
+needs: []
+extras: []
+tools:
+  - discourse_about
+  - discourse_categories
+  - discourse_latest
+  - discourse_topic
+  - discourse_search
+  - discourse_draft_reply
+  - discourse_post_reply
+  - discourse_create_topic
+  - discourse_oidc_config
+  - discourse_quadlet_render
+  - discourse_signx_oidc_config
+  - discourse_signx_draft_note
+  - discourse_safeguards_verify_egress
+  - discourse_safeguards_verify_seal
+  - discourse_safeguards_annual_report
+status: preview
+licence: Apache-2.0
+reason: >-
+  First-party Apache-2.0 integration pack for upstream Discourse (GPL-2.0-or-later,
+  https://github.com/discourse/discourse). Never vendors or links Discourse source;
+  Discourse runs strictly as its own isolated OCI container over HTTP, OIDC and webhooks.
+tier: free
