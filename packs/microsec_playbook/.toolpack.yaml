@@ -1,0 +1,15 @@
+id: microsec_playbook
+name: Awzeal MicroSec Autonomous Setup Playbook
+version: 0.2.1
+description: >-
+  Autonomous zero-to-verified setup playbook and tool pack for deploying the
+  zero-libc Awzeal MicroSec runtime (13 KB WASM / 15 KB static ELF), AitherThreatFeed
+  (:8240) 3-hour Autonomous SOC, awpatch/awpack signed endpoint rollout, local
+  AitherZeal inference lanes, ShadowBroker OSINT swarm, and B2-gated Hugging Face
+  release staging.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [security, microsec, playbook, zero-libc, wasm, elf, soc, awpatch, awpack, awseal, shadowbroker, huggingface]
+tool_modules: []
+entitlements: []

@@ -1,0 +1,73 @@
+name: awzeal_microsec_autonomous_setup
+version: "0.2.1"
+description: >-
+  Zero-to-verified autonomous setup playbook for the Zero-Libc Awzeal MicroSec
+  runtime, AitherThreatFeed (:8240) 3-hour Autonomous SOC, awpatch/awpack signed
+  endpoint patch rollout, local AitherZeal lanes, ShadowBroker OSINT swarm, and
+  B2-gated Hugging Face release staging.
+orchestrators: [adk, awsh, awrun, AitherZero, awrise]
+trigger_intents:
+  - setup_microsec_stack
+  - bootstrap_autonomous_soc
+  - build_zero_libc_microsec
+  - verify_microsec_e2e
+  - stage_microsec_hf_release
+trigger_patterns:
+  - "setup.*microsec"
+  - "bootstrap.*autonomous.*soc"
+  - "microsec.*playbook"
+  - "stage.*hf.*microsec"
+requires_approval: false
+schedule:
+  awrise_name: aither-threat-microsec-soc-sweep
+  every: 3h
+  executor: http
+  endpoint: http://127.0.0.1:8240/agents/microsec-soc-sweep
+  method: POST
+  timeout_s: 300
+  report_relay: "#decisions"
+  card_after: 3
+artifacts:
+  source_c: AitherOS/lib/threat_intel_feed/microsec/awzeal_microsec.c
+  elf_binary: /usr/local/bin/awzeal_microsec
+  expected_elf_bytes: 14856
+  expected_wasm_bytes: 13466
+  sealed_policy_dir: /etc/aither/microsec-rules
+  policy_mode_sibling: /etc/aither/microsec-rules.mode.json
+  companion_packs: [awpatch, microsec_playbook]
+steps:
+  - name: preflight_audit
+    action: tool_call
+    tool: microsec_playbook_preflight
+    requires_approval: false
+    description: Audit GPU/Spark AitherMesh (:8124/:8125/:8126), clang/wasm-ld, ELF binary, :8240 ThreatFeed, awrise, awseal, awpatch, and ShadowBroker.
+  - name: build_zero_libc_runtime
+    action: tool_call
+    tool: microsec_playbook_build_runtime
+    requires_approval: false
+    description: Compile freestanding zero-libc static ELF and wasm32 module, verify PT_INTERP/PT_DYNAMIC absence and bit-exact FIPS-180-4 SHA-256 parity.
+  - name: bootstrap_autonomous_soc
+    action: tool_call
+    tool: microsec_playbook_bootstrap_soc
+    requires_approval: false
+    guard: "prod targets (garg-jason) have approval_required: true and are never mutated autonomously"
+    description: Idempotently verify/configure :8240 sweep lane, awrise 3h HTTP wake, awpatch pack enablement, awseal key readiness, and ShadowBroker sync.
+  - name: verify_adversarial_e2e
+    action: tool_call
+    tool: microsec_playbook_verify_e2e
+    requires_approval: false
+    description: Execute live ELF triage + Merkle proof, canonical awseal verify on /etc/aither/microsec-rules, 1-byte tamper fail-closed proof, prod guard proof, ShadowBroker HTTP 200 proof, and live Tier-2 inference health + latency gate.
+  - name: stage_hf_release
+    action: tool_call
+    tool: microsec_playbook_stage_hf
+    requires_approval: true
+    approval_tier: B2
+    description: Validate Hugging Face release staging directory (exact byte/SHA-256 checks, B=1 TPS/TTFT fields, secret scan) and enforce fail-closed B2 approval gate before any public upload.
+gates:
+  - "Static ELF64 has zero dynamic libraries (PT_INTERP and PT_DYNAMIC absent)"
+  - "In-binary FIPS-180-4 SHA-256 matches Python hashlib across both ELF and WASM32"
+  - "Canonical awseal verify /etc/aither/microsec-rules exits 0 with empty diff (no unsealed files inside sealed dir)"
+  - "1-byte content or Ed25519 signature mutation fails closed"
+  - "Prod targets (garg-jason) refuse autonomous mutation without explicit Decision Card approval"
+  - "Primary DGX Spark lanes (:8124/:8125) and live Tier-2 completion latency are verified without false-green masking"
+  - "Public Hugging Face upload refuses execution without explicit B2 Decision Card approval"
