@@ -2,6 +2,8 @@
 from .tools import (
     discourse_about,
     discourse_categories,
+    discourse_chat_channels,
+    discourse_chat_messages,
     discourse_create_topic,
     discourse_draft_reply,
     discourse_latest,
@@ -12,6 +14,7 @@ from .tools import (
     discourse_safeguards_verify_egress,
     discourse_safeguards_verify_seal,
     discourse_search,
+    discourse_send_chat_message,
     discourse_signx_draft_note,
     discourse_signx_oidc_config,
     discourse_topic,
@@ -20,6 +23,8 @@ from .tools import (
 __all__ = [
     "discourse_about",
     "discourse_categories",
+    "discourse_chat_channels",
+    "discourse_chat_messages",
     "discourse_create_topic",
     "discourse_draft_reply",
     "discourse_latest",
@@ -30,6 +35,7 @@ __all__ = [
     "discourse_safeguards_verify_egress",
     "discourse_safeguards_verify_seal",
     "discourse_search",
+    "discourse_send_chat_message",
     "discourse_signx_draft_note",
     "discourse_signx_oidc_config",
     "discourse_topic",

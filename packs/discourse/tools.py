@@ -239,3 +239,44 @@ def discourse_safeguards_annual_report(
             seal_status=seal_status,
         )
     }
+
+
+def discourse_chat_channels(status: str = "open", limit: int = 50) -> dict[str, Any]:
+    """List accessible Discourse Chat channels."""
+    chs = _client().chat_channels(status=status, limit=int(limit))
+    return {"channels": [c.to_dict() for c in chs]}
+
+
+def discourse_chat_messages(
+    channel_id: int,
+    page_size: int = 30,
+    target_message_id: int | None = None,
+    direction: str = "",
+) -> dict[str, Any]:
+    """Read messages from a Discourse Chat channel."""
+    msgs = _client().chat_messages(
+        int(channel_id),
+        page_size=int(page_size),
+        target_message_id=target_message_id,
+        direction=direction,
+    )
+    return {"messages": [m.to_dict() for m in msgs]}
+
+
+def discourse_send_chat_message(
+    channel_id: int,
+    message: str,
+    thread_id: int | None = None,
+    in_reply_to_id: int | None = None,
+    category_slug: str = "",
+    approval_id: str = "",
+) -> dict[str, Any]:
+    """Send a Discourse Chat message (fail-closed behind WriteGate)."""
+    return _client().send_chat_message(
+        int(channel_id),
+        message,
+        thread_id=thread_id,
+        in_reply_to_id=in_reply_to_id,
+        category_slug=category_slug,
+        approval_id=approval_id,
+    )

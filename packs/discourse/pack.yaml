@@ -46,6 +46,9 @@ tools:
   - discourse_safeguards_verify_egress
   - discourse_safeguards_verify_seal
   - discourse_safeguards_annual_report
+  - discourse_chat_channels
+  - discourse_chat_messages
+  - discourse_send_chat_message
 status: preview
 licence: Apache-2.0
 reason: >-
