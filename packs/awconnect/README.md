@@ -7,11 +7,10 @@ act on it, without you copying and pasting. It pairs over loopback to a local
 daemon; when no daemon answers it falls back to the cloud, and says so.
 
 - Extension: [Chrome Web Store](https://chromewebstore.google.com/detail/awconnect/peeojgjhjficedkncdejbfnacooodbak)
-- Source (MIT): [github.com/Aitherium/AitherConnect](https://github.com/Aitherium/AitherConnect)
+- Source (MIT): [github.com/Aitherium/awcopilot](https://github.com/Aitherium/awcopilot)
 - Current manifest version: `3.9.0`
 
-Note the naming: the tree in this repository is `awconnect/`; the public mirror
-is `AitherConnect`. Same extension.
+Note the naming: the public repository is `awcopilot` (renamed from `AitherConnect` / `awconnect`). Same extension.
 
 ## Install
 

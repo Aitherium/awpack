@@ -7,13 +7,12 @@ summary: >-
 runtime: awdk>=3.8.0
 # Verified 2026-11-06: the Chrome Web Store listing answers 200; the extension
 # manifest is 3.9.0 ("awconnect — AI Chat & Knowledge Assistant"); the source is
-# MIT and public at github.com/Aitherium/AitherConnect — note the repo name, the
-# tree here is `awconnect/` and the public mirror is `AitherConnect`.
+# MIT and public at github.com/Aitherium/awcopilot (renamed from AitherConnect).
 install: |
   # Chrome Web Store:
   #   https://chromewebstore.google.com/detail/awconnect/peeojgjhjficedkncdejbfnacooodbak
   #
-  # Source (MIT): https://github.com/Aitherium/AitherConnect
+  # Source (MIT): https://github.com/Aitherium/awcopilot
   # Load unpacked from a checkout of `awconnect/` if you want your own build.
   #
   # Start a local daemon BEFORE expecting it to pair — `awnode mcp`, or the awsh
