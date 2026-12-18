@@ -1,0 +1,27 @@
+id: model-forge
+version: 1.0.0
+summary: >-
+  First-party AitherOS Model Forge tool pack: discover and license-gate
+  Hugging Face models, run zero-download header/GGUF X-Ray, launch PTQ1_0 /
+  MixedV3-Hadamard / audio-graft / LoRA builds, monitor forge jobs, and deploy
+  or unload managed awzeal endpoints via AitherModelForge (:8242).
+runtime: awdk>=3.8.0
+install: |
+  # Validate, build, install, and enable the model-forge tool pack locally:
+  adk pack validate awpack/packs/model-forge
+  adk pack build awpack/packs/model-forge
+  adk pack install awpack/packs/model-forge/dist/model-forge-1.0.0.tar.gz
+  adk pack enable model-forge
+needs: []
+extras: []
+tools:
+  - forge_discover
+  - forge_xray
+  - forge_build
+  - forge_job_status
+  - forge_deploy
+  - forge_undeploy
+  - forge_list_deployments
+status: published
+licence: Apache-2.0
+tier: free

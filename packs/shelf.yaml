@@ -11,3 +11,8 @@ smb_field_kit:
   - smb-invoicing
   - smb-customer-followup
   - smb-ops-desk
+
+# Aither Model Forge — open-weight discovery, zero-download X-Ray, quantization,
+# audio grafting, LoRA post-training, and live awzeal deployment.
+model_forge:
+  - model-forge

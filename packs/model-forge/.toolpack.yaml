@@ -1,0 +1,38 @@
+id: model-forge
+name: Aither Model Forge
+version: 1.0.0
+description: >-
+  First-party AitherOS Model Forge tool pack backed by AitherModelForge
+  (AITHER_MODELFORGE_URL, default http://127.0.0.1:8242): discover and
+  license-gate Hugging Face models, run zero-download config/GGUF header
+  X-Ray and H_128 alignment checks, launch PTQ1_0 / MixedV3-Hadamard /
+  audio-graft / LoRA builds, poll build jobs, and deploy or unload managed
+  awzeal endpoints.
+category: tool_packs
+tier: free
+author: Aitherium
+icon: flame
+tags: [model-forge, awzeal, quantize, ptq1_0, hadamard, lora, audio-graft, deploy, huggingface]
+
+mcp_tools:
+  - "forge_discover"
+  - "forge_xray"
+  - "forge_build"
+  - "forge_job_status"
+  - "forge_deploy"
+  - "forge_undeploy"
+  - "forge_list_deployments"
+
+tool_modules: []
+entitlements: []
+skills: []
+
+persona_fragments:
+  - >-
+    You can discover, inspect, build, and deploy custom quantized models with
+    Aither Model Forge tools backed by AitherModelForge (:8242): forge_discover
+    searches Hugging Face with license gating and hardware/cost quotes;
+    forge_xray runs zero-download header/GGUF X-Ray and H_128 alignment checks;
+    forge_build launches PTQ1_0, MixedV3-Hadamard, audio-graft, or LoRA jobs;
+    forge_job_status inspects active or completed build jobs; and forge_deploy,
+    forge_list_deployments, and forge_undeploy manage live awzeal endpoints.
