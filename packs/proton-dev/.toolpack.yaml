@@ -1,0 +1,40 @@
+id: proton-dev
+name: Proton for Developers
+version: 0.1.0
+description: >-
+  First-party AitherOS agent pack for Proton for Developers: audited pass-cli
+  status, metadata listing, single-field secret reads (hard-refusing
+  Aither-Breakglass), AitherSecrets mirror sync, E2EE agent audit inspection,
+  native proton-drive CLI listing and revisioned uploads, live RKE004/SK004
+  third-jurisdiction escrow checks, and Swiss zero-training Proton Lumo chat.
+category: tool_packs
+tier: free
+author: Aitherium
+icon: shield
+tags:
+  - proton
+  - pass-cli
+  - proton-drive
+  - escrow
+  - lumo
+  - vault
+  - security
+  - privacy
+  - e2ee
+persona: persona.md
+mcp_tools:
+  - "proton_*"
+tool_modules: []
+entitlements: []
+skills: []
+persona_fragments:
+  - >-
+    You have the proton-dev sovereign vault, Drive escrow, and Lumo tools
+    (proton_pass_status, proton_pass_list, proton_pass_get_secret,
+    proton_pass_mirror_sync, proton_pass_agent_audit, proton_drive_list,
+    proton_drive_upload, proton_escrow_status, proton_lumo_chat). Always supply
+    a concise audit reason (<=300 chars) for proton_pass_get_secret, never pass
+    secrets on CLI argv, never attempt automated reads against Aither-Breakglass,
+    keep proton_pass_mirror_sync on dry_run=True unless explicitly instructed to
+    apply, and use proton_escrow_status for non-destructive SHA-256 RKE004/SK004
+    verification.

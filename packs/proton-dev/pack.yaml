@@ -1,0 +1,29 @@
+id: proton-dev
+version: 0.1.0
+summary: >-
+  Proton for Developers sovereign vault, Drive escrow, and Lumo privacy-tier
+  agent pack: audited pass-cli vault status/listing/secret reads with hard
+  Aither-Breakglass separation of duties, AitherSecrets mirror sync, native
+  proton-drive CLI operations, RKE004/SK004 escrow checks, and Lumo API chat.
+runtime: awdk>=4.2.0
+install: |
+  adk pack validate ./awpack/packs/proton-dev
+  adk pack build ./awpack/packs/proton-dev -o /tmp/proton-dev-dist
+  adk pack install /tmp/proton-dev-dist/proton-dev-0.1.0.tar.gz
+  adk pack enable proton-dev
+needs: []
+extras: []
+tools:
+  - proton_pass_status
+  - proton_pass_list
+  - proton_pass_get_secret
+  - proton_pass_mirror_sync
+  - proton_pass_agent_audit
+  - proton_drive_list
+  - proton_drive_upload
+  - proton_escrow_status
+  - proton_lumo_chat
+status: published
+licence: Apache-2.0
+tier: free
+entitlements: []

@@ -123,6 +123,7 @@ awpack install hello-community --allow-community
 | `free-cloud` | preview | proprietary | Run FreeLLMAPI locally as `awdk`'s non-local route — local model first, your own free-tier keys next, paid API last |
 | `gobbonet` | preview | proprietary | GobboNet's chat on an agent loop: campaign memory scoped by who knows what, plus character-card and lorebook import/export |
 | `persona` | preview | proprietary | Desktop avatar bridge for Persona: control a VRM avatar's state, animation, voice, and audio over HTTP loopback |
+| `proton-dev` | published | Apache-2.0 | Proton for Developers sovereign vault, Drive escrow, and Lumo privacy-tier pack (`pass-cli`, `proton-drive`, RKE004/SK004, Lumo API) |
 | `ps5-bridge` | preview | proprietary | Let an agent play a relinked PS5 title you own: watch frames and hold buttons through the AnyPS5 Aither bridge (bring your own dump) |
 | `salescompel` | preview | Apache-2.0 | Build and run SalesCompel (OccupySaaS Go/PostgreSQL CRM candidate) from source; records how to run it without vendoring or hosting |
 | `zeroauthy` | preview | Apache-2.0 | Stand up zeroauthy (OccupySaaS Go identity provider) from its published container image or release binaries |
