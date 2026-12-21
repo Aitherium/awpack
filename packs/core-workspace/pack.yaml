@@ -1,0 +1,47 @@
+id: core-workspace
+version: 0.1.0
+summary: >-
+  Unified first-party Core-8 Workspace tool pack for awdk, awsh, awcopilot, and
+  MCP agents over OS/Desk (awdesk), Browser (Obscura), Docs (AitherOne),
+  Files & Sync (AitherStrata + AitherDrive), Calendar/Time, Mail (AitherMail),
+  Messenger (AitherRoom), Native AI & Company Brain/Ontology (AitherNexus +
+  awbrain + awm), and Virtual Phone Twin, with fail-closed Decision Card write gates.
+runtime: awdk>=4.2.0
+install: |
+  adk pack validate ./awpack/packs/core-workspace
+  adk pack dev ./awpack/packs/core-workspace
+  adk pack build ./awpack/packs/core-workspace -o /tmp/core-workspace-dist
+  adk pack install /tmp/core-workspace-dist/core-workspace-0.1.0.tar.gz
+  adk pack enable core-workspace
+needs: []
+extras: []
+tools:
+  - core_status
+  - core_search
+  - core_browser_status
+  - core_docs_list
+  - core_docs_read
+  - core_docs_save
+  - core_files_list
+  - core_files_sync_status
+  - core_files_sync_now
+  - core_files_delete
+  - core_calendar_list
+  - core_calendar_add_event
+  - core_mail_status
+  - core_mail_inbox
+  - core_mail_search
+  - core_mail_draft
+  - core_mail_send
+  - core_room_messages
+  - core_room_post
+  - core_brain_search
+  - core_brain_ingest
+  - core_brain_ontology
+  - core_phone_status
+  - core_phone_apps
+  - core_phone_open_app
+status: published
+licence: Apache-2.0
+tier: free
+entitlements: []

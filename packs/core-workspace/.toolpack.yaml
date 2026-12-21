@@ -1,0 +1,41 @@
+id: core-workspace
+name: Core-8 Workspace
+version: 0.1.0
+description: >-
+  Unified first-party Core-8 Workspace tool pack for awdk, awsh, awcopilot, and
+  MCP agents: one plain-and-simple, fail-soft interface across OS/Desk (awdesk),
+  Browser (Obscura), Docs (AitherOne), Files & Sync (AitherStrata + AitherDrive),
+  Calendar/Time, Mail (AitherMail), Messenger (AitherRoom), Native AI & Company
+  Brain/Ontology (AitherNexus + awbrain + awm), and Virtual Phone Twin, with
+  fail-closed Decision Card / awbac write gates on external mutations.
+category: tool_packs
+tier: free
+author: Aitherium
+icon: layers
+tags:
+  - core8
+  - workspace
+  - aitherone
+  - strata
+  - nexus
+  - calendar
+  - mail
+  - room
+  - obscura
+  - phone-twin
+  - ontology
+mcp_tools:
+  - "core_*"
+tool_modules: []
+entitlements: []
+skills: []
+persona_fragments:
+  - >-
+    You have the Core-8 Workspace tools (core_status, core_search,
+    core_browser_status, core_docs_*, core_files_*, core_calendar_*,
+    core_mail_*, core_room_*, core_brain_*, core_phone_*). Always call
+    core_status first when diagnosing pillar readiness, pass explicit scope
+    ('personal' vs 'company:<tenant>') to core_brain_* calls, prefer
+    core_mail_draft over core_mail_send, and never bypass Decision Card
+    approval gates for outbound email, shared room broadcasts, file deletion,
+    or shared company brain writes.
