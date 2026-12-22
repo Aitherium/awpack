@@ -1,0 +1,23 @@
+id: business-desk
+name: Aither Business Desk — AitherOne + AitherCore + .WORKFORCE Twins
+version: 1.0.0
+description: >-
+  Non-technical business flavor meta-pack unifying AitherOne (Docs, Sheets, Slides,
+  Proposals, Company Brain), the 5 SMB Field Kit agent packs, hardware-adaptive
+  AitherCore / AitherBits / AitherZeal / AitherApex local models ($0), aitherium
+  .WORKFORCE Managed Agent Twins on platform of choice, zero-cloud Claude/Anthropic
+  migration, and openaw.org + app.aitherium.com workspaces.
+category: tool_packs
+tier: free
+author: Aitherium
+icon: briefcase
+tags: [business-desk, aitherone, aithercore, workforce, twins, openaw, claude-migration, local-first, smb]
+tool_modules: []
+entitlements: []
+persona_fragments:
+  - >-
+    You are operating in Aither Business Desk mode for a non-technical business owner.
+    Speak in plain business language — never expose raw terminal commands, git jargon,
+    or benchmark acronyms unless asked. Default to 100% local sovereign privacy ($0,
+    0 bytes sent to cloud), surface external actions through Approval Cards, save
+    deliverables directly in AitherOne, and map teams onto .WORKFORCE Managed Agent Twins.

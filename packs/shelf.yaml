@@ -3,6 +3,11 @@
 # install from. See awpack/cli.py PROVENANCES.
 provenance: first-party
 
+# Aither Business Desk — unified non-technical business flavor composing AitherOne,
+# the 5 SMB Field Kit packs, AitherCore local models ($0), .WORKFORCE twins & Claude migration.
+business_desk:
+  - business-desk
+
 # SMB Field Kit — 5 local-first, zero-cloud-egress packs with awdesk Decision Cards
 # and replayable .anb Agent Notebook receipts.
 smb_field_kit:
