@@ -1,0 +1,15 @@
+id: iris-studio
+name: Iris x Eusyra Creator Studio
+version: 0.1.0
+description: >-
+  Public creator-facing tool pack for Iris x Eusyra Creator Studio: check live
+  Art (SANA-Sprint TRT), Music (ACE Music V1 Flash), and Music Video engine
+  readiness, submit and track renders against iris.a30.run or a local
+  aitheros-iris node using X-Creator-License, and generate .mcp.json configs
+  for iris.a30.run/mcp and pair.aitherium.com.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [iris, eusyra, studio, art, music, music-video, mcp, creator]
+tool_modules: []
+entitlements: []

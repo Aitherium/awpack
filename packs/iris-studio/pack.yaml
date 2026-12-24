@@ -1,0 +1,38 @@
+schema: aither.pack/v2
+kind: toolpack
+id: iris-studio
+name: Iris x Eusyra Creator Studio
+version: 0.1.0
+description: >-
+  Public creator-facing tool pack for Iris x Eusyra Creator Studio: check live
+  Art (SANA-Sprint TRT), Music (ACE Music V1 Flash), and Music Video engine
+  readiness, submit and track renders against iris.a30.run or a local
+  aitheros-iris node using X-Creator-License, and generate .mcp.json configs
+  for iris.a30.run/mcp and pair.aitherium.com.
+summary: >-
+  Creator tool pack for Iris x Eusyra Studio Art, Music, Music Video jobs, and
+  iris.a30.run/mcp + pair.aitherium.com agent pairing.
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  adk pack validate ./awpack/packs/iris-studio
+  adk pack build ./awpack/packs/iris-studio -o ./dist
+  adk pack install ./dist/iris-studio-0.1.0.tar.gz
+  adk pack enable iris-studio
+needs: []
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - iris_studio_engines
+  - iris_studio_generate_art
+  - iris_studio_generate_music
+  - iris_studio_generate_music_video
+  - iris_studio_job_status
+  - iris_studio_list_jobs
+  - iris_studio_mcp_config
+status: preview
+licence: Apache-2.0
+tags: [iris, eusyra, studio, art, music, music-video, mcp, creator]
