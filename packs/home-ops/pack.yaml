@@ -1,0 +1,40 @@
+schema: aither.pack/v2
+kind: toolpack
+id: home-ops
+name: Aither HomeOS Ambient OS, Home & Media Pack
+version: 0.1.0
+description: >-
+  Makes the OS disappear safely: live self-extending desktop taskbar widgets
+  (Waybar + Windows Desk with 1-step undo), Home Assistant sensors/lights/cameras
+  with Decision-Card gates on locks and alarms, local media subtitle/organization
+  hygiene, and quiet sovereign personal taste memory.
+summary: >-
+  Ambient desktop widgets, Home Assistant automation, media library hygiene, and
+  sovereign personal preference memory with fail-closed safety gates.
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  adk pack validate --first-party ./awpack/packs/home-ops
+  adk pack build ./awpack/packs/home-ops -o ./dist
+  adk pack install ./dist/home-ops-0.1.0.tar.gz
+  adk pack enable home-ops
+needs: []
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - widget_add
+  - widget_list
+  - widget_remove
+  - widget_undo
+  - ha_entity_state
+  - ha_trigger_action
+  - media_organize_library
+  - media_recommend
+  - life_remember_preference
+  - life_recall_profile
+status: preview
+licence: Apache-2.0
+tags: [homeos, widgets, home-assistant, media, memory, ambient-os, decision-card]

@@ -1,0 +1,13 @@
+id: home-ops
+name: Aither HomeOS Ambient OS, Home & Media Pack
+version: 0.1.0
+description: >-
+  Live self-extending taskbar widgets, Home Assistant sensors/lights/cameras
+  behind Decision Card safety gates, local media subtitle/library hygiene, and
+  quiet sovereign personal preference memory.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [homeos, widgets, home-assistant, media, memory, ambient-os, decision-card]
+tool_modules: []
+entitlements: []
