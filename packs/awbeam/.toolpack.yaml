@@ -1,0 +1,14 @@
+id: awbeam
+name: awbeam Sovereign Remote Desktop & Streaming
+version: 0.1.0
+description: >-
+  Sovereign AitherMesh remote desktop control plane, NVENC health canary,
+  automatic browser rescue viewer (:9449) routing, TTL-scoped support-assist
+  sessions, and optional upstream Sunshine/Moonlight orchestration with clean
+  Apache-2.0 licensing (never vendors GPLv3 binaries).
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [remote-desktop, awbeam, aithermesh, nvenc, sunshine, moonlight, rescue, support-assist]
+tool_modules: []
+entitlements: []

@@ -1,0 +1,48 @@
+schema: aither.pack/v2
+kind: toolpack
+id: awbeam
+name: awbeam Sovereign Remote Desktop & Streaming
+version: 0.1.0
+description: >-
+  Sovereign AitherMesh remote desktop & GPU streaming control plane for awdk
+  agents: orchestrates optional standalone awcast/Sunshine & awbeam/Moonlight
+  (GPL-3.0) over HTTPS/CLI without vendoring GPL code, adds RTX NVENC health
+  canaries and nvlddmkm TDR detection, routes to always-on :9449 CPU browser
+  rescue viewers, and manages TTL-scoped support-assist grants.
+summary: >-
+  Install and operate awcast/Sunshine (GPL-3.0 remote display host) and
+  awbeam/Moonlight (GPL-3.0 remote desktop client) over AitherMesh alongside
+  the Apache-2.0 :9449 CPU rescue viewer, NVENC health canaries, and TTL-scoped
+  support-assist grants. Orchestrates GPL-3.0 release binaries over HTTPS/CLI;
+  never vendors or links GPL code.
+runtime: awdk>=3.8.0
+install: |
+  # Host (Windows / Linux GPU or AI workstation — GPL-3.0):
+  #   https://github.com/Aitherium/awcast
+  # Client (Linux / awnix / Windows / macOS — GPL-3.0):
+  #   https://github.com/Aitherium/awbeam
+  #
+  # Build, install, and enable this Apache-2.0 control-plane toolpack:
+  adk pack validate ./awpack/packs/awbeam
+  adk pack build ./awpack/packs/awbeam -o ./dist
+  adk pack install ./dist/awbeam-0.1.0.tar.gz
+  adk pack enable awbeam
+  #
+  # Connect over AitherMesh (1280-MTU safe) or open :9449 CPU rescue viewer:
+  awnix-remote connect 100.64.0.8 --app Desktop
+needs: []
+extras: []
+tools:
+  - awbeam_hosts
+  - awbeam_host_health
+  - awbeam_canary_nvenc
+  - awbeam_connect_info
+  - awbeam_assist_session
+  - awbeam_recover_host
+status: published
+licence: Apache-2.0 (pack glue); GPL-3.0 (optional standalone awcast/Sunshine & awbeam/Moonlight binaries)
+reason: >-
+  Decoupled Apache-2.0 control-plane pack adding RTX NVENC canaries, :9449 CPU
+  rescue routing, TTL-scoped support-assist, and optional orchestration of
+  standalone GPL-3.0 streaming binaries over AitherMesh.
+tier: free
