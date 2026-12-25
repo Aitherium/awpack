@@ -1,0 +1,53 @@
+id: flight-recorder
+name: Aither Flight Recorder
+version: 0.1.0
+description: >-
+  First-party Apache-2.0 awpack ToolPack wrapping awblackbox (Zero-Video
+  Perception Flight Recorder & Shadow-Replay Self-Tuner): inspect live KPIs
+  and passive anomalies, freeze zero-pixel/zero-audio incident clips with
+  canonical SHA-256 + Ed25519 flight receipts, shadow-replay candidate config
+  patches with hard zero-regression gates, diagnose root causes or emit
+  code-level pytest reproducers, verify signed receipts fail-closed, and roll
+  back live 180-second canary configurations atomically.
+category: tool_packs
+tier: free
+author: Aitherium
+icon: activity
+tags:
+  - flight-recorder
+  - awblackbox
+  - perception
+  - shadow-replay
+  - zero-video
+  - ed25519
+  - ci-gate
+  - canary
+  - rollback
+  - awxr
+
+mcp_tools:
+  - "bb_diagnostics"
+  - "bb_capture_incident"
+  - "bb_shadow_replay"
+  - "bb_diagnose_escalate"
+  - "bb_verify_receipt"
+  - "bb_canary_rollback"
+
+tool_modules: []
+entitlements: []
+skills: []
+
+persona_fragments:
+  - >-
+    You have the Aither Flight Recorder tools backed by awblackbox:
+    bb_diagnostics inspects live perception/control KPIs, passive anomalies,
+    and canary state; bb_capture_incident freezes zero-video/zero-audio
+    structured incident clips and emits signed flight receipts;
+    bb_shadow_replay evaluates candidate config patches offline without
+    mutating live state and fails closed on any regression;
+    bb_diagnose_escalate diagnoses captured incidents and proposes safe
+    parameter patches or emits a code_level_escalation pytest reproducer;
+    bb_verify_receipt cryptographically verifies SHA-256/Ed25519 flight
+    receipts fail-closed; and bb_canary_rollback atomically restores a
+    previous config snapshot. Never bypass zero-regression shadow replay and
+    never persist raw video, images, audio PCM, or secret text.

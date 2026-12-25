@@ -1,0 +1,28 @@
+id: flight-recorder
+version: 0.1.0
+summary: >-
+  First-party Apache-2.0 Zero-Video Perception Flight Recorder & Shadow-Replay
+  Self-Tuner tool pack wrapping awblackbox: live KPI diagnostics, zero-PII
+  incident capture, deterministic shadow-replay evaluation, root-cause
+  diagnosis & code-level pytest escalation, fail-closed SHA-256/Ed25519 flight
+  receipt verification, and atomic 180s canary rollback.
+runtime: awdk>=3.8.0
+install: |
+  adk pack validate awpack/packs/flight-recorder
+  adk pack dev awpack/packs/flight-recorder
+  adk pack build awpack/packs/flight-recorder -o ./dist
+  adk pack install ./dist/flight-recorder-0.1.0.tar.gz
+  adk pack enable flight-recorder
+needs: []
+extras: []
+tools:
+  - bb_diagnostics
+  - bb_capture_incident
+  - bb_shadow_replay
+  - bb_diagnose_escalate
+  - bb_verify_receipt
+  - bb_canary_rollback
+status: published
+licence: Apache-2.0
+tier: free
+entitlements: []
