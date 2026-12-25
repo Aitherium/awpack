@@ -30,7 +30,9 @@ bead.
 ```bash
 pip install awdk httpx
 adk login
-adk pack install ./awpack/packs/bead-space
+adk pack build ./awpack/packs/bead-space -o ./dist
+adk pack install ./dist/bead-space-0.2.0.tar.gz
+adk pack enable bead-space
 ```
 
 `AITHER_BEADSPACE_URL` points the tools at another host (default `https://api.aitherium.com`).

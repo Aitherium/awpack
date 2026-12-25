@@ -7,7 +7,8 @@ Detect quotes and customer accounts that have gone quiet, draft tailored follow-
 ## Install
 
 ```bash
-adk pack install ./awpack/packs/smb-customer-followup
+adk pack build ./awpack/packs/smb-customer-followup -o ./dist
+adk pack install ./dist/smb-customer-followup-0.1.0.tar.gz
 adk pack enable smb-customer-followup
 ```
 

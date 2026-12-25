@@ -65,9 +65,17 @@ def test_opencopilot_preset_doctor_and_mcp_config():
         assert preset["preset"]["require_local_gpu"] is False
         doc = tools.opencopilot_doctor()
         assert "recommended_preset" in doc
+        qs = "\n".join(doc["quickstart_commands"])
+        assert "pip install awdk openaw-copilot" in qs
+        assert "aither-adk" not in qs
+        assert "awsh-tui" in qs
+        assert "adk pack install opencopilot-dev && adk pack enable opencopilot-dev" in qs
+        assert "adk harness ensure && awsh" in qs
+        assert "adk harness up" not in qs
 
     cfg = tools.opencopilot_mcp_config()
     assert cfg["ok"] is True
+    assert "adk pack install opencopilot-dev && adk pack enable opencopilot-dev" in cfg["cli_setup"]
     servers = cfg["mcp_json"]["mcpServers"]
     assert servers["opencopilot"]["url"] == "https://opencopilot.dev/mcp"
     assert servers["aitherium"]["url"] == "https://mcp.aitherium.com/mcp"

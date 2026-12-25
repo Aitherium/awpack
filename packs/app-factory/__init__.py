@@ -12,6 +12,7 @@ import json
 import os
 import ssl
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Any, Dict, List, Optional
 
@@ -35,21 +36,29 @@ def _internal_headers() -> Dict[str, str]:
     return h
 
 
-def _ssl_ctx() -> ssl.SSLContext:
-    for p in (
-        "/app/AitherOS/Library/Data/tls/combined-ca-bundle.pem",
-        "/var/mnt/c/AitherOS-Data/Library/Data/tls/combined-ca-bundle.pem",
-    ):
-        if os.path.isfile(p):
-            return ssl.create_default_context(cafile=p)
-    return ssl._create_unverified_context()
+def _ssl_ctx(url: str = "") -> ssl.SSLContext:
+    for env_var in ("AITHER_CA_BUNDLE", "SSL_CERT_FILE"):
+        ca_path = (os.environ.get(env_var) or "").strip()
+        if ca_path and os.path.isfile(ca_path):
+            return ssl.create_default_context(cafile=ca_path)
+    ctx = ssl.create_default_context()
+    host = (urllib.parse.urlparse(url).hostname or "").strip().lower() if url else ""
+    allow_insecure = (os.environ.get("AITHER_ALLOW_INSECURE_LOOPBACK") or "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+    if allow_insecure and host in ("127.0.0.1", "localhost", "::1"):
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+    return ctx
 
 
 def _req(method: str, path: str, body: Optional[Dict[str, Any]] = None, timeout_s: float = 30.0) -> Dict[str, Any]:
     url = f"{_commerce_base()}/v1/shop/apps{path}"
     data = json.dumps(body).encode("utf-8") if body is not None else None
     req = urllib.request.Request(url, data=data, headers=_internal_headers(), method=method)
-    ctx = _ssl_ctx() if url.startswith("https://") else None
+    ctx = _ssl_ctx(url) if url.startswith("https://") else None
     try:
         with urllib.request.urlopen(req, timeout=timeout_s, context=ctx) as resp:  # noqa: S310
             return json.loads(resp.read().decode("utf-8", errors="replace") or "{}")

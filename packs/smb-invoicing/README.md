@@ -7,7 +7,8 @@ Extract line items locally, detect exact duplicates, fuzzy duplicates, line-item
 ## Install
 
 ```bash
-adk pack install ./awpack/packs/smb-invoicing
+adk pack build ./awpack/packs/smb-invoicing -o ./dist
+adk pack install ./dist/smb-invoicing-0.1.0.tar.gz
 adk pack enable smb-invoicing
 ```
 

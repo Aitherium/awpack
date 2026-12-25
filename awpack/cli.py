@@ -217,12 +217,25 @@ class PackRegistry:
         return len(self.packs)
 
     def get(self, pack_id: str) -> dict | None:
-        """Fetch one pack manifest, or None if not found."""
-        return self.packs.get(pack_id)
+        """Fetch one pack manifest (resolving compatibility aliases), or None if not found."""
+        canonical = resolve_pack_id(pack_id)
+        return self.packs.get(pack_id) or self.packs.get(canonical)
 
     def all(self) -> dict:
         """Return all discovered packs as {id: manifest}."""
         return self.packs
+
+
+PACK_ALIASES: dict[str, str] = {
+    "opencopilot.dev": "opencopilot-dev",
+    "opencopilot_dev": "opencopilot-dev",
+}
+
+
+def resolve_pack_id(pack_id: str) -> str:
+    """Resolve compatibility aliases (e.g. opencopilot.dev) to canonical hyphenated slug."""
+    cleaned = (pack_id or "").strip()
+    return PACK_ALIASES.get(cleaned, cleaned)
 
 
 def install_root(dest: str | Path | None = None, env: dict | None = None) -> Path:
@@ -309,46 +322,6 @@ def cmd_search(registry: PackRegistry, query: str, as_json: bool = False) -> int
     return 0
 
 
-def _repo_roots() -> list[Path]:
-    """Likely AitherOS repo roots (where `lib/packs/manifest.py` lives).
-
-    awpack may run from an installed wheel (no repo) or from a checkout. These
-    are only CANDIDATES; the caller checks for the loader file before use.
-    """
-    here = Path(__file__).resolve()
-    roots = [Path.cwd(), Path.cwd() / "AitherOS"]
-    roots.extend([here.parents[i] for i in range(1, 4)])
-    roots.extend([here.parents[i] / "AitherOS" for i in range(1, 4)])
-    return roots
-
-
-def _load_pack_manifest():
-    """Import ``lib.packs.manifest`` from a repo checkout, or None."""
-    for root in _repo_roots():
-        try:
-            if (root / "lib" / "packs" / "manifest.py").is_file():
-                if str(root) not in sys.path:
-                    sys.path.insert(0, str(root))
-                break
-        except OSError:
-            continue
-    try:
-        from lib.packs import manifest as pack_manifest
-    except Exception:  # noqa: BLE001 - no repo checkout = no v2 loader
-        return None
-    return pack_manifest
-
-
-def _v2_show(pack_id: str) -> int | None:
-    """Render the v2 view when the id is not on this shelf. None = no loader."""
-    pack_manifest = _load_pack_manifest()
-    if pack_manifest is None:
-        return None
-    if not pack_manifest.get(pack_id):
-        return None
-    return pack_manifest.show(pack_id)
-
-
 def cmd_show(registry: PackRegistry, pack_id: str) -> int:
     """Show one pack's manifest."""
     if registry.errors:
@@ -361,43 +334,38 @@ def cmd_show(registry: PackRegistry, pack_id: str) -> int:
         # as "that pack is not a thing" when the truth is "I can see nothing
         # at all". cmd_list already calls this 2; these two must agree, or the
         # exit code means something different depending on which you called.
-        v2 = _v2_show(pack_id)
-        if v2 is not None:
-            return v2
         print("no packs on the shelf -- cannot say whether "
               f"{pack_id!r} exists", file=sys.stderr)
         return 2
     manifest = registry.get(pack_id)
     if not manifest:
-        # Not on this shelf: fall through to the ONE v2 loader, which reads
-        # every legacy shape in an AitherOS checkout (toolpacks, Library,
-        # app manifests, collections).
-        v2 = _v2_show(pack_id)
-        if v2 is not None:
-            return v2
         print(f"pack not found: {pack_id!r}", file=sys.stderr)
         return 1
+    canonical_id = str(manifest.get("id") or resolve_pack_id(pack_id))
     d = manifest["_dir"]
     manifest_file = d / "pack.yaml"
-    print(f"Pack: {pack_id}  [{registry.provenance}]\n")
+    print(f"Pack: {canonical_id}  [{registry.provenance}]\n")
     print(manifest_file.read_text(encoding="utf-8"))
     return 0
 
 
 def cmd_apply(collection: str, *, dry_run: bool, as_json: bool) -> int:
-    """Resolve a logical collection. Phase 1 is DRY-RUN ONLY."""
-    pack_manifest = _load_pack_manifest()
-    if pack_manifest is None:
-        print("awpack apply needs an AitherOS checkout (lib/packs/manifest.py); "
-              "run it from the repo, or use the `adk pack apply` equivalent.",
-              file=sys.stderr)
-        return 2
-    if not dry_run:
-        # A missing required flag is a usage error (2), not a failed apply (1).
-        print("usage: awpack apply <collection> --dry-run  "
-              "(dry-run only in this phase)", file=sys.stderr)
-        return 2
-    return pack_manifest.apply_dry_run(collection, dry_run=True, as_json=as_json)
+    """Resolve a logical collection.
+
+    Dynamic execution of ``./lib/packs/manifest.py`` from the current working
+    directory is intentionally disabled to prevent CWD Python import hijacking.
+    """
+    detail = (
+        "awpack apply is not available in standalone mode "
+        "(dynamic CWD lib/packs/manifest.py loading is disabled); "
+        "use the installed `adk pack apply` CLI instead."
+    )
+    if as_json:
+        _emit(True, {"ok": False, "op": "apply", "collection": collection,
+                     "dry_run": bool(dry_run), "detail": detail})
+    else:
+        print(detail, file=sys.stderr)
+    return 2
 
 
 def _parse_version_req(req: str) -> tuple[str, str]:
@@ -536,6 +504,7 @@ def cmd_install(registry: PackRegistry, pack_id: str,
     if not manifest:
         return _refuse(as_json, "install", pack_id, agents_dir,
                        f"pack not found: {pack_id!r}", 1)
+    pack_id = str(manifest.get("id") or resolve_pack_id(pack_id))
     if registry.provenance == "community" and not allow_community:
         return _refuse(as_json, "install", pack_id, agents_dir,
                        f"{pack_id!r} is a COMMUNITY pack: nobody at Aitherium built or "
@@ -634,6 +603,7 @@ def cmd_remove(registry: PackRegistry, pack_id: str,
     wrong --dest never deletes someone's unrelated folder.
     """
     agents_dir = install_root(dest)
+    pack_id = resolve_pack_id(pack_id)
     if not pack_id or "/" in pack_id or "\\" in pack_id or pack_id in (".", ".."):
         return _refuse(as_json, "remove", pack_id, agents_dir,
                        f"invalid pack id: {pack_id!r}", 1)
@@ -681,6 +651,7 @@ def cmd_verify(registry: PackRegistry, pack_id: str,
     if not manifest:
         return _refuse(as_json, "verify", pack_id, agents_dir,
                        f"pack not found in shelf: {pack_id!r}", 1)
+    pack_id = str(manifest.get("id") or resolve_pack_id(pack_id))
 
     install_dir = agents_dir / pack_id
     manifest_file = install_dir / "pack.yaml"

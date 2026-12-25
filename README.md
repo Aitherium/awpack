@@ -71,15 +71,19 @@ person reads the absence as a backlog item and publishes it.
 
 ## Installing
 
+Build a local pack tarball and install/enable it into `awdk`:
+
 ```bash
 git clone https://github.com/Aitherium/awpack
-adk pack install ./awpack/packs/<id>      # or point your runtime at the dir
+adk pack build ./awpack/packs/<id> -o ./dist
+adk pack install ./dist/<id>-<version>.tar.gz
+adk pack enable <id>
 ```
 
-Or from the wheel, which carries the same shelf as package data:
+Or install the `awpack` shelf CLI directly from GitHub (`awpack` is **not yet published on PyPI** — do not run bare `pip install awpack`):
 
 ```bash
-pip install awpack
+pip install "git+https://github.com/Aitherium/awpack.git"
 awpack list                      # AWPACK_SHELF=<dir> points it at another shelf
 awpack install <id>
 ```
@@ -109,24 +113,50 @@ awpack install hello-community --allow-community
 
 ## What is here so far
 
-13 packs currently ship on this shelf (`awpack list` / `python tools/check_packs.py`):
+40 packs currently ship on this shelf (`awpack list` / `python3 tools/check_packs.py`):
 
 | pack | status | licence | what it is |
 |---|---|---|---|
-| `aitherbrowser` | preview | proprietary | Untethered Chromium driven with `pilot_*` tools — sessions, screenshots, extraction, taught recipes and saved logins on your disk (see pack README for prerequisites) |
-| `awconnect` | preview | MIT | Browser extension that hands an agent the page you are looking at, pairing over loopback to a local daemon |
+| `aither-brain-mcp` | preview | Apache-2.0 | Local-first standalone RAG/knowledge pack (SQLite FTS5) with incremental indexing and secret-file exclusion |
+| `aither-mail-calendar` | preview | Apache-2.0 | Mail and calendar agent tools with fail-closed Decision Card confirmation gates |
+| `aitherbrowser` | preview | proprietary | Untethered Chromium driven with `pilot_*` tools — sessions, screenshots, extraction, and saved logins |
+| `app-factory` | preview | Apache-2.0 | Composable customer app factory pack: queue triage, `aw-app-base` + `aw*` builds, and Amber-gated publishing |
+| `awconnect` | preview | LicenseRef-MITNC-1.0 | Browser extension (`awcopilot` v5.2.2) handing an agent the current page over loopback (`com.aitherium.awconnect`) |
 | `awdesk` | preview | repo `LICENSE` | Aither desktop companion: tray app with an avatar, decision cards, and a browser bridge |
 | `awnode` | preview | MIT | Lightweight local gateway putting a machine's hardware and model backends behind one endpoint and MCP tools |
+| `awpatch` | published | Apache-2.0 | Signed security-patch operations: fail-closed `awseal` Ed25519 verification and `RED->PATCH->GREEN` proofs |
 | `bead-space` | preview | proprietary | BeadSpace for agents: read the platform's work universe and add, update, and link beads |
-| `deep-research` | preview | proprietary | Multi-engine keyless web research and cited report writing (`dr_*` tools: sweeps, extraction, findings graph, Markdown/PDF/DOCX reports) |
-| `dgg-research` | preview | proprietary | Documentary-record research agent: resolve people to actors, quote verbatim before interpreting, and record corpus-scoped nulls |
+| `business-desk` | preview | Apache-2.0 | Non-technical Aither Business Desk meta-pack unifying AitherOne, SMB Field Kit, and local models |
+| `core-workspace` | published | Apache-2.0 | Unified first-party Core-8 Workspace tool pack for `awdk`, `awsh`, `awcopilot`, and MCP agents |
+| `deep-research` | preview | proprietary | Multi-engine keyless web research and cited report writing (`dr_*` tools: sweeps, findings graph, Markdown/PDF/DOCX) |
+| `dgg-research` | preview | proprietary | Documentary-record research agent: resolve people to actors, quote verbatim, and record corpus-scoped nulls |
+| `discourse` | preview | Apache-2.0 | Self-hosted Discourse community forum integration (isolated OCI container) with OIDC SSO and webhooks |
 | `free-cloud` | preview | proprietary | Run FreeLLMAPI locally as `awdk`'s non-local route — local model first, your own free-tier keys next, paid API last |
-| `gobbonet` | preview | proprietary | GobboNet's chat on an agent loop: campaign memory scoped by who knows what, plus character-card and lorebook import/export |
+| `fusion-coding` | preview | proprietary | First-party AitherOS Fusion coding and business-to-delivery tool pack (Neurons + MCTS + Ignis verification) |
+| `gobbonet` | preview | proprietary | GobboNet's chat on an agent loop: campaign memory scoped by who knows what, plus character-card and lorebook tools |
+| `home-ops` | preview | Apache-2.0 | Ambient desktop widgets, Home Assistant automation, media library hygiene, and local preference controls |
+| `iris-studio` | preview | Apache-2.0 | Creator tool pack for Iris × Eusyra Studio art, music, and music video jobs |
+| `math-swarm` | preview | Apache-2.0 | Kernel-verified evolutionary math swarm (Lean 4 kernel, Z3 SMT, SymPy) with distributed verifier fan-out |
+| `microsec_playbook` | published | Apache-2.0 | Autonomous zero-to-verified Awzeal MicroSec setup playbook, zero-libc runtime build, and E2E verification |
+| `mode-business-desk` | preview | Apache-2.0 | Business Desk operating mode meta-bundle: CRM, mail/calendar Decision Cards, SMB Field Kit, and AitherOne |
+| `mode-engineering-team` | preview | Apache-2.0 | Full Engineering Team operating mode meta-bundle: multi-agent coding, architecture, research, and QA |
+| `mode-iris-eusyra-studio` | preview | Apache-2.0 | Iris × Eusyra Studio operating mode meta-bundle for art, music, music videos, and DJ harmonic transitions |
+| `model-forge` | published | Apache-2.0 | First-party AitherOS Model Forge tool pack: discover, license-gate, and benchmark Hugging Face models |
+| `openaw` | preview | Apache-2.0 | openAW collaboration, AitherOne Office Suite (Docs, Sheets, Slides, Notebooks, Tables, Proposals), and Blog Studio |
+| `opencopilot-dev` | preview | LicenseRef-MITNC-1.0 | OpenCopilot Dev Env Pack (`opencopilot.dev`): doctor checks, Fusion/BYOK presets (`byok-starter`), and `.mcp.json` |
 | `persona` | preview | proprietary | Desktop avatar bridge for Persona: control a VRM avatar's state, animation, voice, and audio over HTTP loopback |
-| `proton-dev` | published | Apache-2.0 | Proton for Developers sovereign vault, Drive escrow, and Lumo privacy-tier pack (`pass-cli`, `proton-drive`, RKE004/SK004, Lumo API) |
-| `ps5-bridge` | preview | proprietary | Let an agent play a relinked PS5 title you own: watch frames and hold buttons through the AnyPS5 Aither bridge (bring your own dump) |
-| `salescompel` | preview | Apache-2.0 | Build and run SalesCompel (OccupySaaS Go/PostgreSQL CRM candidate) from source; records how to run it without vendoring or hosting |
-| `zeroauthy` | preview | Apache-2.0 | Stand up zeroauthy (OccupySaaS Go identity provider) from its published container image or release binaries |
+| `proton-dev` | published | Apache-2.0 | Proton for Developers sovereign vault, Drive escrow, and Lumo privacy-tier pack (`pass-cli`, `proton-drive`, Lumo API) |
+| `ps5-bridge` | preview | proprietary | Let an agent play a relinked PS5 title you own: watch frames and hold buttons through the AnyPS5 Aither bridge |
+| `salescompel` | preview | Apache-2.0 | Build and run SalesCompel (OccupySaaS Go/PostgreSQL CRM) from source plus Decision-Card-gated CRM lead tools |
+| `secure-mcp` | preview | Apache-2.0 | Deploy, verify, and connect a fail-closed self-hosted MCP server (`awnode`, `awseal`, `awwall`, `awtunnel`) |
+| `signxline` | preview | Apache-2.0 | Sovereign SignXLine (`sign-x-line`) e-signature pack: Decision-Card-gated envelopes and Podman Quadlet rendering |
+| `smb-customer-followup` | preview | Apache-2.0 | Scheduled local `awrise` sweep of stale quotes and customers with Decision Card batch sign-off |
+| `smb-invoicing` | preview | Apache-2.0 | Local-first invoice and receipt triage with duplicate/anomaly detection and fail-closed export |
+| `smb-lead-response` | preview | Apache-2.0 | Local-first inbound lead qualification, reply drafting, and SalesCompel-compatible CRM logging |
+| `smb-ops-desk` | preview | Apache-2.0 | Daily local morning brief and Decision Card inbox digest across the SMB Field Kit |
+| `smb-order-intake` | preview | Apache-2.0 | Local-first order and quote intake with Decision Card approval gates and CSV/ERP export |
+| `traffic` | preview | proprietary | Live AitherOS traffic meter, host/LLM resource gauges, and Playground Queue Mode controls |
+| `zeroauthy` | preview | Apache-2.0 | Stand up `zeroauthy` (OccupySaaS Go identity provider) from container image or release binaries plus OIDC tools |
 
 The rest of the first-party packs still live inside the SDK and move here one
 at a time — a migration, not a bulk copy, because each one has to keep working
@@ -181,7 +211,7 @@ Each installs on its own, works offline, and needs no account.
 | [aitherkvcache](https://github.com/Aitherium/aitherkvcache) | a vendor's quantisation defaults | sub-byte KV cache kernels you can benchmark yourself |
 | [awrtifact](https://github.com/Aitherium/awrtifact) | a hand-rolled split script and a hand-edited worker manifest | byte-verified parts in a release, served with Range + CORS, sizes asserted by a live gate |
 | [AitherZero](https://github.com/Aitherium/AitherZero) | a pile of scripts nobody has numbered | numbered, discoverable automation with declarative playbooks |
-| [AitherConnect](https://github.com/Aitherium/AitherConnect) | what a page tells your browser to do | a federated search and desktop bridge you host |
+| [awcopilot](https://github.com/Aitherium/awcopilot) | what a page tells your browser to do | a federated search and desktop bridge you host |
 | [awreason](https://github.com/Aitherium/awreason) | a confident paragraph | the phases it went through, and every tool call it made to get there |
 | [awrecurse](https://github.com/Aitherium/awrecurse) | that everything you pasted in was actually read | which slices it opened, and what it concluded from each |
 | [awprism](https://github.com/Aitherium/awprism) | the first explanation that fits | the ranked alternatives, and the observation that separates them |
@@ -260,7 +290,7 @@ Every repository here is public. Each publishes an `aither-manifest.json` beside
 | [aitherkvcache](https://github.com/Aitherium/aitherkvcache) | Near-optimal KV cache quantization for LLM inference — sub-byte compression | [docs](https://aitherium.github.io/aitherkvcache/) |
 | [awrtifact](https://github.com/Aitherium/awrtifact) | Deliberately chunk artifacts into GitHub release assets — the productized aitherkvcache mirror lane | [docs](https://aitherium.github.io/awrtifact/) |
 | [AitherZero](https://github.com/Aitherium/AitherZero) | PowerShell 7+ automation framework — numbered, self-describing scripts | [docs](https://aitherium.github.io/AitherZero/) |
-| [AitherConnect](https://github.com/Aitherium/AitherConnect) | Browser extension — federated AI search, page context, and the Living OS overlay | [docs](https://aitherium.github.io/AitherConnect/) |
+| [awcopilot](https://github.com/Aitherium/awcopilot) | Browser extension — federated AI search, page context, and the Living OS overlay | [docs](https://aitherium.github.io/awcopilot/) |
 | [awreason](https://github.com/Aitherium/awreason) | A portable reasoning client — sessions, phases, thoughts, and the chain that produced the answer | [docs](https://aitherium.github.io/awreason/) |
 | [awrecurse](https://github.com/Aitherium/awrecurse) | Answer a question over a context far larger than the window — recursively, with the trace kept | [docs](https://aitherium.github.io/awrecurse/) |
 | [awprism](https://github.com/Aitherium/awprism) | Turn a failure into ranked hypotheses — and say what would confirm each one | [docs](https://aitherium.github.io/awprism/) |

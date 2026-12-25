@@ -196,6 +196,9 @@ def test_signx_quadlet_render_sovereign_bundle():
     assert "SIGNX_OIDC_ROLES_CLAIM=https://doikayt.org/claims/roles" in unit
     assert "Slice=aither.slice" in unit
 
+    assert "PublishPort=127.0.0.1:8380:8380" in unit
+    assert "PublishPort=10.89.2.1:8380:8380" not in unit
+
     oidc = json.loads(rendered["units"]["zeroauthy-oidc.json"])
     assert oidc["discovery_url"] == "https://zeroauthy.aitherium.com/.well-known/openid-configuration"
     assert oidc["redirect_uri"] == "https://signx.aitherium.com/auth/oidc/callback"
@@ -204,5 +207,16 @@ def test_signx_quadlet_render_sovereign_bundle():
 
     tunnel = rendered["units"]["tunnel-routes.snippet.yaml"]
     assert 'hostname: "signx.aitherium.com"' in tunnel
-    assert "http://10.89.2.1:8380" in tunnel
+    assert "http://127.0.0.1:8380" in tunnel
     assert "health_check: /health" in tunnel
+
+    # Explicit tunnel_origin_host opt-in adds the second PublishPort and routes tunnel there
+    opt_in = tools.signx_quadlet_render(
+        hostname="signx.aitherium.com",
+        listen_port=8380,
+        oidc_issuer="https://zeroauthy.aitherium.com",
+        oidc_client_id="sign-x-line",
+        tunnel_origin_host="10.89.2.1",
+    )
+    assert "PublishPort=10.89.2.1:8380:8380" in opt_in["units"]["aither-signxline.container"]
+    assert "http://10.89.2.1:8380" in opt_in["units"]["tunnel-routes.snippet.yaml"]

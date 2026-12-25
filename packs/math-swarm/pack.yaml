@@ -3,7 +3,7 @@ version: 0.1.0
 summary: >-
   Kernel-verified evolutionary math swarm for AitherOS: fans out thousands to
   100,000+ candidate proofs, definitions, and witnesses across local awzeal /
-  DGX Spark, GitHub Actions matrix shards, and AWS Lambda workers, gated by
+  remote GPU nodes, GitHub Actions matrix shards, and AWS Lambda workers, gated by
   hard mechanical verifiers (Lean 4 kernel, Z3 SMT, SymPy/abc/Ramsey).
 runtime: awdk>=3.8.0
 install: |

@@ -9,7 +9,9 @@ install: |
   # Sign in with `adk login` (RFC 8628 device flow) or store OPENAW_PAT in AitherSecrets:
   # Create a Personal Access Token (oaw_pat_...) at https://www.openaw.org (Account -> API / MCP tokens)
   export OPENAW_PAT="oaw_pat_..."
-  adk pack install ./awpack/packs/openaw
+  adk pack build ./awpack/packs/openaw -o ./dist
+  adk pack install ./dist/openaw-0.3.1.tar.gz
+  adk pack enable openaw
 needs: []
 extras: []
 tools:

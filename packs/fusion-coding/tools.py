@@ -333,13 +333,17 @@ async def fusion_coding_deliver(
 
 
 async def fusion_coding_awzeal_status() -> str:
-    """Probe live awzeal (AWZ) local inference lanes (:8126 5090, :8124 Spark, :8098 Bonsai) and Router (:8150)."""
+    """Probe live awzeal (AWZ) local inference lanes (:8126 local, :8098 Bonsai), optional remote lane, and Router (:8150)."""
     lanes = {}
-    for name, url in (
-        ("awzeal_5090", "http://127.0.0.1:8126/health"),
-        ("awzeal_spark", "http://100.64.0.1:8124/health"),
+    targets = [
+        ("awzeal_local", "http://127.0.0.1:8126/health"),
         ("awzeal_bonsai", "http://127.0.0.1:8098/health"),
-    ):
+    ]
+    remote_url = (os.environ.get("AITHER_AWZEAL_REMOTE_URL") or "").strip().rstrip("/")
+    if remote_url:
+        health_url = remote_url if remote_url.endswith("/health") else f"{remote_url}/health"
+        targets.append(("awzeal_remote", health_url))
+    for name, url in targets:
         try:
             async with httpx.AsyncClient(timeout=2.5) as client:
                 r = await client.get(url)

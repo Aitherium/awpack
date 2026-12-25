@@ -6,6 +6,7 @@
   "repository": "https://github.com/Aitherium/awpack",
   "kind": "corpus",
   "status": "public",
+  "license": "LicenseRef-MITNC-1.0",
   "adopt": "Install one pack and run it. Each carries its own manifest, licence and version, so taking one costs you nothing else.",
   "pairs_with": [
     "awdk",
@@ -16,12 +17,12 @@
   "includes": [],
   "metrics": {
     "files": {
-      "value": 21,
-      "as_of": "2026-09-08T08:10:34-07:00"
+      "value": 224,
+      "as_of": "2026-12-25T21:05:00Z"
     },
     "tests": {
-      "value": 0,
-      "as_of": "2026-09-08T08:10:34-07:00"
+      "value": 28,
+      "as_of": "2026-12-25T21:05:00Z"
     }
   }
 }

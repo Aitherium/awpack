@@ -129,9 +129,11 @@ def opencopilot_doctor(
         },
         "byok_providers_configured": byok["configured_providers"],
         "quickstart_commands": [
-            "pip install aither-adk openaw-copilot",
+            "pip install awdk openaw-copilot",
+            "uv tool install awsh-tui  # or: npm i -g @aitherium/awsh (do NOT run pip install awsh)",
             "adk quickstart --cloud",
-            "adk harness up && awsh",
+            "adk pack install opencopilot-dev && adk pack enable opencopilot-dev",
+            "adk harness ensure && awsh",
         ],
     }
 
@@ -203,7 +205,7 @@ def opencopilot_mcp_config(
         "cli_setup": [
             "adk quickstart --cloud",
             "adk mcp sync-routed",
-            "adk pack enable opencopilot-dev",
+            "adk pack install opencopilot-dev && adk pack enable opencopilot-dev",
         ],
     }
 

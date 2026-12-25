@@ -7,7 +7,9 @@ runtime: awdk>=3.7.0
 install: |
   pip install awdk httpx
   adk login                                  # beads are written as the signed-in agent
-  adk pack install ./awpack/packs/bead-space
+  adk pack build ./awpack/packs/bead-space -o ./dist
+  adk pack install ./dist/bead-space-0.2.0.tar.gz
+  adk pack enable bead-space
 needs: []
 extras: []
 tools:
