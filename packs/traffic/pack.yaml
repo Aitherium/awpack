@@ -1,5 +1,11 @@
+schema: aither.pack/v2
+kind: toolpack
 id: traffic
+name: AitherOS Traffic Meter & Playground Queue Mode
 version: 0.1.0
+description: >-
+  Live AitherOS traffic meter, host/LLM resource gauges, and immediate
+  Playground Queue Mode controls.
 summary: >-
   Live AitherOS traffic meter, host/LLM resource gauges, and immediate
   Playground Queue Mode controls.

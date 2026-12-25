@@ -322,11 +322,13 @@ def cmd_search(registry: PackRegistry, query: str, as_json: bool = False) -> int
     return 0
 
 
-def cmd_show(registry: PackRegistry, pack_id: str) -> int:
+def cmd_show(registry: PackRegistry, pack_id: str, as_json: bool = False) -> int:
     """Show one pack's manifest."""
     if registry.errors:
         for err in registry.errors:
             print(f"  {err}", file=sys.stderr)
+        _emit(as_json, {"ok": False, "op": "show", "id": pack_id,
+                        "detail": "; ".join(registry.errors)})
         return 2
     if not registry.packs:
         # An EMPTY shelf cannot answer "does this pack exist". Reporting
@@ -334,15 +336,31 @@ def cmd_show(registry: PackRegistry, pack_id: str) -> int:
         # as "that pack is not a thing" when the truth is "I can see nothing
         # at all". cmd_list already calls this 2; these two must agree, or the
         # exit code means something different depending on which you called.
-        print("no packs on the shelf -- cannot say whether "
-              f"{pack_id!r} exists", file=sys.stderr)
-        return 2
+        return _refuse(
+            as_json,
+            "show",
+            pack_id,
+            None,
+            f"no packs on the shelf -- cannot say whether {pack_id!r} exists",
+            2,
+        )
     manifest = registry.get(pack_id)
     if not manifest:
-        print(f"pack not found: {pack_id!r}", file=sys.stderr)
-        return 1
+        return _refuse(as_json, "show", pack_id, None,
+                       f"pack not found: {pack_id!r}", 1)
     canonical_id = str(manifest.get("id") or resolve_pack_id(pack_id))
     d = manifest["_dir"]
+    if as_json:
+        public_manifest = {k: v for k, v in manifest.items() if not k.startswith("_")}
+        _emit(True, {
+            "ok": True,
+            "op": "show",
+            "id": canonical_id,
+            "provenance": registry.provenance,
+            "manifest": public_manifest,
+            "detail": f"shown {canonical_id}",
+        })
+        return 0
     manifest_file = d / "pack.yaml"
     print(f"Pack: {canonical_id}  [{registry.provenance}]\n")
     print(manifest_file.read_text(encoding="utf-8"))
@@ -1107,7 +1125,7 @@ def main(argv: list[str] | None = None, shelf: Path | None = None) -> int:
         print(f"usage: awpack {cmd} <pack-id>", file=sys.stderr)
         return 1
     if cmd == "show":
-        return cmd_show(registry, rest[0])
+        return cmd_show(registry, rest[0], as_json=as_json)
     if cmd == "install":
         return cmd_install(registry, rest[0], dest=dest, as_json=as_json,
                            replace=opts["replace"],

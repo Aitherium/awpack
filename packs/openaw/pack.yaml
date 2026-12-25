@@ -1,5 +1,11 @@
+schema: aither.pack/v2
+kind: toolpack
 id: openaw
+name: openAW — Open Access World & AitherOne Office
 version: 0.3.1
+description: >-
+  openAW collaboration, AitherOne Office Suite (Docs, Sheets, Slides, Notebooks, Tables, Proposals),
+  and Dual-Blog Studio (Engineering vs. Journal + Substack) tool pack for Lyra, Vera, Hera, and awdk agents.
 summary: >-
   openAW collaboration, AitherOne Office Suite (Docs, Sheets, Slides, Notebooks, Tables, Proposals),
   and Dual-Blog Studio (Engineering vs. Journal + Substack) tool pack for Lyra, Vera, Hera, and awdk agents.

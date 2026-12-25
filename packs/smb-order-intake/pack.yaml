@@ -1,5 +1,13 @@
+schema: aither.pack/v2
+kind: toolpack
 id: smb-order-intake
+name: SMB Order Intake
 version: 0.1.0
+description: >-
+  Local-first order and quote intake for small businesses: extract structured
+  line items from emails, PDFs, or web forms, gate approval with an awdesk
+  Decision Card, export approved orders to CSV/ERP JSON, and seal replayable
+  .anb receipts with zero cloud egress.
 summary: >-
   Local-first order and quote intake for small businesses: extract structured
   line items from emails, PDFs, or web forms, gate approval with an awdesk

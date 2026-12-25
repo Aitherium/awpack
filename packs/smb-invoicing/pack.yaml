@@ -1,5 +1,13 @@
+schema: aither.pack/v2
+kind: toolpack
 id: smb-invoicing
+name: SMB Invoicing & Receipt Triage
 version: 0.1.0
+description: >-
+  Local-first invoice and receipt triage for small businesses: extract line
+  items, detect exact/fuzzy duplicates and math anomalies, gate payment export
+  behind an awdesk Decision Card, export accounting CSV/JSON with 0 bytes sent
+  to cloud, and seal replayable .anb receipts.
 summary: >-
   Local-first invoice and receipt triage for small businesses: extract line
   items, detect exact/fuzzy duplicates and math anomalies, gate payment export

@@ -376,7 +376,7 @@ async def fusion_coding_autoscale(
                 "/v1/fusion/autoscale",
                 tenant_id=tid,
                 workspace_id=wid,
-                body={"tenant_id": tid, "workspace_id": wid, "mode": mode.strip().lower()},
+                json_body={"tenant_id": tid, "workspace_id": wid, "mode": mode.strip().lower()},
                 timeout_s=15.0,
             )
         else:
@@ -406,7 +406,7 @@ async def fusion_coding_subworld(
             "/v1/fusion/subworld/provision",
             tenant_id=tenant_id,
             workspace_id=workspace_id,
-            body={
+            json_body={
                 "tenant_id": tenant_id,
                 "workspace_id": workspace_id,
                 "owner_email": owner_email,

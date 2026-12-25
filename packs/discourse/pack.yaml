@@ -1,5 +1,13 @@
+schema: aither.pack/v2
+kind: toolpack
 id: discourse
+name: AitherOS Discourse Community Pack
 version: 0.1.0
+description: >-
+  Run and drive a self-hosted Discourse community forum (GPL-2.0-or-later,
+  isolated OCI container) alongside AitherOS with OpenID Connect SSO,
+  AitherSMTP mail, HMAC-SHA256 verified webhooks, fail-closed agent write gates,
+  and awcrowd read-only synthesis via awdiscourse.
 summary: >-
   Run and drive a self-hosted Discourse community forum (GPL-2.0-or-later,
   isolated OCI container) alongside AitherOS with OpenID Connect SSO,

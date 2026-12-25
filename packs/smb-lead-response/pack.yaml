@@ -1,5 +1,13 @@
+schema: aither.pack/v2
+kind: toolpack
 id: smb-lead-response
+name: SMB Lead Response
 version: 0.1.0
+description: >-
+  Local-first inbound lead qualification and response pipeline: score inquiries,
+  draft replies with next-business-day slot proposals, gate sending behind an
+  awdesk Decision Card, log to a local CRM / SalesCompel ledger, and seal .anb
+  receipts with zero cloud egress.
 summary: >-
   Local-first inbound lead qualification and response pipeline: score inquiries,
   draft replies with next-business-day slot proposals, gate sending behind an
