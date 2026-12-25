@@ -1,0 +1,13 @@
+id: zeroauthy
+name: ZeroAuthy Sovereign OIDC Pack
+version: 0.2.0
+description: >-
+  Run zeroauthy (Apache-2.0 OccupySaaS Go identity provider) from its published
+  container image or release binaries, plus stdlib-only OIDC discovery, health
+  probing, and openAW Space RBAC binding template tools.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [oidc, identity, sso, rbac, zeroauthy, occupysaas, openaw]
+tool_modules: []
+entitlements: []

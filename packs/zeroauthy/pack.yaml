@@ -1,9 +1,20 @@
+schema: aither.pack/v2
+kind: toolpack
 id: zeroauthy
-version: 0.1.0
+name: ZeroAuthy Sovereign OIDC Pack
+version: 0.2.0
+description: >-
+  Run zeroauthy (Apache-2.0 OccupySaaS Go identity provider) from its published
+  container image or release binaries, plus stdlib-only OIDC discovery, health
+  probing, and openAW Space RBAC binding template tools. Never vendors upstream
+  binaries or claims hosting/trademark rights.
 summary: >-
   Stand up zeroauthy — the Apache-2.0 Go identity provider from the OccupySaaS
-  community — from its published container image or its release binaries. This
-  pack installs and documents it; it never vendors or hosts it.
+  community — plus stdlib-only OIDC discovery, health check, and openAW Space
+  RBAC binding template tools.
+category: tool_packs
+tier: free
+author: Aitherium
 runtime: awdk>=3.8.0
 # The command a reader actually types. Every line below is copied from
 # zeroauthy's own README at v1.0.0-rc.1. Nothing here is invented: the pack
@@ -36,14 +47,17 @@ install: |
   # are on their releases page, with a SHA256SUMS file.
 needs: []
 extras: []
-# No tools are declared on purpose. zeroauthy ships its own admin CLI and a
-# management API; wrapping them in MCP tools is a separate piece of work and
-# AWP005 exists so a pack cannot advertise a tool that binds to nothing.
-tools: []
+tool_modules: []
+entitlements: []
+tools:
+  - zeroauthy_oidc_discovery
+  - zeroauthy_health_check
+  - zeroauthy_space_binding_template
 status: preview
 licence: Apache-2.0
 reason: >-
   Third-party product from the OccupySaaS community. Upstream Apache-2.0; the
-  pack records how to run it and gives it a shelf entry, and grants no hosting
-  or trademark right (see AitherOS/config/orgs/occupysaas.yaml not_offered).
-tier: free
+  pack records how to run it and pairs it with read-only OIDC discovery, health
+  check, and openAW Space RBAC template tools. Grants no hosting or trademark
+  right (see AitherOS/config/orgs/occupysaas.yaml not_offered).
+tags: [oidc, identity, sso, rbac, zeroauthy, occupysaas, openaw]

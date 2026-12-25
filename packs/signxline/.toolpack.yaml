@@ -1,0 +1,13 @@
+id: signxline
+name: SignXLine Sovereign eSign Pack
+version: 0.1.0
+description: >-
+  Self-host sign-x-line (sovereign e-signature) with Podman Quadlets, ZeroAuthy
+  OIDC (https://doikayt.org/claims/roles), Cloudflare tunnel routing, HMAC-SHA256
+  webhook verification, and Decision-Card-gated envelope drafting from awdk agents.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [esign, signxline, sign-x-line, zeroauthy, oidc, webhook, quadlet, decision-card]
+tool_modules: []
+entitlements: []

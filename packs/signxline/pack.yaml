@@ -1,0 +1,47 @@
+schema: aither.pack/v2
+kind: toolpack
+id: signxline
+name: SignXLine Sovereign eSign Pack
+version: 0.1.0
+description: >-
+  Self-host sign-x-line (sovereign e-signature) with Podman Quadlets, ZeroAuthy
+  OIDC (https://doikayt.org/claims/roles), Cloudflare tunnel routing, HMAC-SHA256
+  webhook verification, and Decision-Card-gated envelope drafting from awdk agents.
+summary: >-
+  Sovereign SignXLine (sign-x-line) e-signature integration pack: Decision-Card-gated
+  envelope drafting, constant-time HMAC-SHA256 webhook verification, and Podman
+  Quadlet + ZeroAuthy OIDC + tunnel-routes.yaml template rendering.
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  # Render sovereign Podman Quadlet + ZeroAuthy OIDC + tunnel-routes snippet:
+  #   signx_quadlet_render(hostname="signx.aitherium.com",
+  #                        oidc_issuer="https://zeroauthy.aitherium.com")
+  #
+  # Place aither-signxline.container in /etc/containers/systemd/
+  # Populate /etc/aither/aither-signxline.env from aither-signxline.env.example
+  # (0600 permissions, zero secrets in git), then:
+  #   systemctl daemon-reload && systemctl enable --now aither-signxline.service
+  #
+  # Validate & install agent tools:
+  adk pack validate ./awpack/packs/signxline
+  adk pack build ./awpack/packs/signxline -o ./dist
+  adk pack install ./dist/signxline-0.1.0.tar.gz
+  adk pack enable signxline
+needs: []
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - signx_envelope_draft
+  - signx_verify_webhook_signature
+  - signx_quadlet_render
+status: preview
+licence: Apache-2.0
+reason: >-
+  First-party Apache-2.0 integration pack for self-hosted sign-x-line e-signature
+  workflows wired to ZeroAuthy OIDC and openAW Spaces. Never vendors upstream
+  binaries or claims hosting/trademark rights.
+tags: [esign, signxline, sign-x-line, zeroauthy, oidc, webhook, quadlet, decision-card]
