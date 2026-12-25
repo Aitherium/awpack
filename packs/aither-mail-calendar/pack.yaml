@@ -1,0 +1,33 @@
+schema: aither.pack/v2
+kind: toolpack
+id: aither-mail-calendar
+name: Aither Sovereign Mail & Calendar Pack
+version: 0.1.0
+description: >-
+  Sovereign email drafting, Decision-Card-gated outbound send confirmation,
+  connector health probing (Proton Bridge / AitherMail / OAuth connectors),
+  and deterministic business-hour meeting slot proposals.
+summary: >-
+  Mail and calendar agent tools with fail-closed Decision Card confirmation
+  gates on outbound email sends and 0600 local draft/receipt storage.
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  adk pack validate --first-party ./awpack/packs/aither-mail-calendar
+  adk pack build ./awpack/packs/aither-mail-calendar -o ./dist
+  adk pack install ./dist/aither-mail-calendar-0.1.0.tar.gz
+  adk pack enable aither-mail-calendar
+needs: []
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - mail_calendar_status
+  - mail_draft_reply
+  - mail_send_confirmed
+  - calendar_propose_slots
+status: preview
+licence: Apache-2.0
+tags: [mail, email, calendar, decision-card, business-desk, core]

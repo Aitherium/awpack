@@ -1,0 +1,13 @@
+id: aither-mail-calendar
+name: Aither Sovereign Mail & Calendar Pack
+version: 0.1.0
+description: >-
+  Sovereign email drafting, Decision-Card-gated outbound send confirmation,
+  connector health probing (Proton Bridge / AitherMail / OAuth connectors),
+  and deterministic business-hour meeting slot proposals.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [mail, email, calendar, decision-card, business-desk, core]
+tool_modules: []
+entitlements: []

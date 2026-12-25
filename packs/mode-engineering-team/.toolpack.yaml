@@ -1,0 +1,14 @@
+id: mode-engineering-team
+name: Full Engineering Team Operating Mode Pack
+version: 0.1.0
+description: >-
+  Task Engineering Full Engineering Team operating mode composing
+  opencopilot-dev, fusion-coding, app-factory, awpatch, microsec_playbook,
+  deep-research, aitherbrowser, aither-brain-mcp, and secure-mcp with
+  multi-agent task planning and mechanical verification checklists.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [mode, engineering, coding, fusion, security, qa, task-engineering]
+tool_modules: []
+entitlements: []

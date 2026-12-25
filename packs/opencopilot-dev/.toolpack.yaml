@@ -1,0 +1,13 @@
+id: opencopilot-dev
+name: OpenCopilot Dev Env Pack
+version: 0.1.0
+description: >-
+  Task Engineering developer workstation pack wiring opencopilot.dev, BYOK
+  frontier keys (zero-GPU byok-starter preset), local AitherZeal/Fusion
+  routing (:8150), awsh harness (:8362), and multi-surface MCP configuration.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [opencopilot, byok, fusion, awsh, awdk, mcp, task-engineering]
+tool_modules: []
+entitlements: []

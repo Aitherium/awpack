@@ -1,0 +1,42 @@
+schema: aither.pack/v2
+kind: toolpack
+id: mode-engineering-team
+name: Full Engineering Team Operating Mode Pack
+version: 0.1.0
+description: >-
+  Task Engineering Full Engineering Team operating mode composing
+  opencopilot-dev, fusion-coding, app-factory, awpatch, microsec_playbook,
+  deep-research, aitherbrowser, aither-brain-mcp, and secure-mcp with
+  multi-agent task planning and mechanical verification checklists.
+summary: >-
+  Full Engineering Team operating mode meta-bundle: multi-agent coding,
+  architecture, research, browser QA, signed security patching, and verify gates.
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  adk pack validate ./awpack/packs/mode-engineering-team
+  adk pack build ./awpack/packs/mode-engineering-team -o ./dist
+  adk pack install ./dist/mode-engineering-team-0.1.0.tar.gz
+  adk pack enable mode-engineering-team
+needs:
+  - opencopilot-dev
+  - fusion-coding
+  - app-factory
+  - awpatch
+  - microsec_playbook
+  - deep-research
+  - aitherbrowser
+  - aither-brain-mcp
+  - secure-mcp
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - eng_team_status
+  - eng_team_task_plan
+  - eng_team_verify_checklist
+status: preview
+licence: Apache-2.0
+tags: [mode, engineering, coding, fusion, security, qa, task-engineering]

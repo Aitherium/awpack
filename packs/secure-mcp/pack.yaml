@@ -1,0 +1,33 @@
+schema: aither.pack/v2
+kind: toolpack
+id: secure-mcp
+name: Core Secure MCP Server Pack
+version: 0.1.0
+description: >-
+  Turnkey self-deployed Secure MCP server toolkit composing awnode hub,
+  Ed25519 awseal verification, fail-closed awwall egress allowlists,
+  awtunnel (a30.link / a30.services), and AitherIdentity RFC 8628 auth.
+summary: >-
+  Deploy, verify, and connect a fail-closed self-hosted MCP server using
+  awnode, awseal, awwall, awtunnel, and RFC 8628 OIDC bearer tokens.
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  adk pack validate ./awpack/packs/secure-mcp
+  adk pack build ./awpack/packs/secure-mcp -o ./dist
+  adk pack install ./dist/secure-mcp-0.1.0.tar.gz
+  adk pack enable secure-mcp
+needs: []
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - secure_mcp_plan
+  - secure_mcp_allowlist_check
+  - secure_mcp_seal_verify
+  - secure_mcp_client_config
+status: preview
+licence: Apache-2.0
+tags: [mcp, security, awseal, awwall, awtunnel, awnode, oidc, core]

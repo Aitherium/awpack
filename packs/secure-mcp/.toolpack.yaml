@@ -1,0 +1,13 @@
+id: secure-mcp
+name: Core Secure MCP Server Pack
+version: 0.1.0
+description: >-
+  Turnkey self-deployed Secure MCP server toolkit composing awnode hub,
+  Ed25519 awseal verification, fail-closed awwall egress allowlists,
+  awtunnel (a30.link / a30.services), and AitherIdentity RFC 8628 auth.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [mcp, security, awseal, awwall, awtunnel, awnode, oidc, core]
+tool_modules: []
+entitlements: []

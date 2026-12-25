@@ -1,0 +1,35 @@
+schema: aither.pack/v2
+kind: toolpack
+id: opencopilot-dev
+name: OpenCopilot Dev Env Pack
+version: 0.1.0
+description: >-
+  Task Engineering developer workstation pack wiring opencopilot.dev, BYOK
+  frontier keys (zero-GPU byok-starter preset), local AitherZeal/Fusion
+  routing (:8150), awsh harness (:8362), and multi-surface MCP configuration.
+summary: >-
+  OpenCopilot Dev Env Pack (opencopilot.dev): doctor checks, Fusion/BYOK
+  presets (byok-starter, sovereign, balanced, max), BYOK key presence audit,
+  and .mcp.json generation.
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  pip install aither-adk openaw-copilot
+  adk pack validate ./awpack/packs/opencopilot-dev
+  adk pack build ./awpack/packs/opencopilot-dev -o ./dist
+  adk pack install ./dist/opencopilot-dev-0.1.0.tar.gz
+  adk pack enable opencopilot-dev
+needs: []
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - opencopilot_doctor
+  - opencopilot_preset_show
+  - opencopilot_mcp_config
+  - opencopilot_byok_check
+status: preview
+licence: Apache-2.0
+tags: [opencopilot, byok, fusion, awsh, awdk, mcp, task-engineering]

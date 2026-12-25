@@ -1,0 +1,34 @@
+schema: aither.pack/v2
+kind: toolpack
+id: aither-brain-mcp
+name: Aither Local Brain & Knowledge MCP Pack
+version: 0.1.0
+description: >-
+  Standalone local-first knowledge and full-text retrieval pack backed by
+  SQLite FTS5 with zero cloud egress. Works completely independently of
+  paused host AitherRetrieval (:8171) while supporting opt-in openaw.org
+  AitherOne Docs sync planning.
+summary: >-
+  Local-first standalone RAG/knowledge pack (SQLite FTS5) with incremental
+  indexing, secret-file exclusion, ranked search, and openaw.org sync planning.
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  adk pack validate --first-party ./awpack/packs/aither-brain-mcp
+  adk pack build ./awpack/packs/aither-brain-mcp -o ./dist
+  adk pack install ./dist/aither-brain-mcp-0.1.0.tar.gz
+  adk pack enable aither-brain-mcp
+needs: []
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - brain_index_dir
+  - brain_search
+  - brain_status
+  - brain_openaw_sync_plan
+status: preview
+licence: Apache-2.0
+tags: [brain, rag, knowledge, sqlite, fts5, local-first, openaw, core]

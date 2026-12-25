@@ -1,0 +1,36 @@
+schema: aither.pack/v2
+kind: toolpack
+id: mode-iris-eusyra-studio
+name: Iris x Eusyra Studio Operating Mode Pack
+version: 0.1.0
+description: >-
+  Task Engineering Creative Studio operating mode composing iris-studio,
+  persona, aither-brain-mcp, and secure-mcp with beat-synced music-video /
+  DarkMatter storyboard planning and Camelot DJ / VRM choreography cue sheets.
+summary: >-
+  Iris x Eusyra Studio operating mode meta-bundle for art, music, music videos,
+  DJ harmonic transitions, and 3D VRM/DarkMatter stage choreography.
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  adk pack validate ./awpack/packs/mode-iris-eusyra-studio
+  adk pack build ./awpack/packs/mode-iris-eusyra-studio -o ./dist
+  adk pack install ./dist/mode-iris-eusyra-studio-0.1.0.tar.gz
+  adk pack enable mode-iris-eusyra-studio
+needs:
+  - iris-studio
+  - persona
+  - aither-brain-mcp
+  - secure-mcp
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - studio_mode_status
+  - studio_storyboard_plan
+  - studio_dj_choreo_cue
+status: preview
+licence: Apache-2.0
+tags: [mode, iris, eusyra, studio, art, music, music-video, dj, vrm, task-engineering]

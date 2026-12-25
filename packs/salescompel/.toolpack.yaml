@@ -1,0 +1,13 @@
+id: salescompel
+name: SalesCompel Sovereign CRM Pack
+version: 0.2.0
+description: >-
+  Run SalesCompel (Apache-2.0 OccupySaaS Go/PostgreSQL CRM) from source and
+  operate CRM leads, pipeline summaries, and Decision-Card-gated deal stage
+  advancements from awdk agents without vendoring upstream binaries.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [crm, salescompel, occupysaas, business-desk, decision-card, pipeline]
+tool_modules: []
+entitlements: []

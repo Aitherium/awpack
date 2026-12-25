@@ -1,0 +1,14 @@
+id: mode-business-desk
+name: Business Desk Operating Mode Pack
+version: 0.1.0
+description: >-
+  Task Engineering Business Desk operating mode composing openaw, SMB Field
+  Kit (smb-ops-desk, smb-lead-response, smb-order-intake, smb-invoicing,
+  smb-customer-followup), salescompel, zeroauthy, aither-mail-calendar,
+  aither-brain-mcp, and secure-mcp with morning-brief and workflow planners.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [mode, business-desk, crm, smb, mail, calendar, task-engineering]
+tool_modules: []
+entitlements: []

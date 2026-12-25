@@ -75,8 +75,17 @@ SALESCOMPEL_TENANT=acme SALESCOMPEL_USERNAME=admin@example.com \
 - **The compatibility laboratory is the truth about coverage**, not the README's
   ambition. Read it before promising a Salesforce migration.
 
+## Agent Tools (v0.2.0)
+
+In addition to recording how to build and run upstream SalesCompel from source,
+this pack ships three Decision-Card-gated CRM tools backed by a `0600` local
+sovereign ledger (and live SalesCompel reachability probing):
+
+- `crm_pipeline_summary` — Stage breakdown and total USD value across open deals.
+- `crm_lead_upsert` — Create or update a lead behind a fail-closed Decision Card gate.
+- `crm_deal_advance` — Advance a deal stage (`lead -> qualified -> proposal -> negotiation -> closed_won|closed_lost`) with Decision Card approval and history logging.
+
 ## What this pack does not do
 
-It does not vendor their code, host their service, or grant any trademark right.
-It declares no tools: SalesCompel exposes a REST API and a Go CLI, and wrapping
-that is separate work.
+It does not vendor upstream SalesCompel Go source, host their service, or grant
+any trademark right.

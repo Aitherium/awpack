@@ -1,0 +1,44 @@
+schema: aither.pack/v2
+kind: toolpack
+id: mode-business-desk
+name: Business Desk Operating Mode Pack
+version: 0.1.0
+description: >-
+  Task Engineering Business Desk operating mode composing openaw, SMB Field
+  Kit (smb-ops-desk, smb-lead-response, smb-order-intake, smb-invoicing,
+  smb-customer-followup), salescompel, zeroauthy, aither-mail-calendar,
+  aither-brain-mcp, and secure-mcp with morning-brief and workflow planners.
+summary: >-
+  Business Desk operating mode meta-bundle: CRM, mail/calendar Decision Cards,
+  SMB Field Kit ops, AitherOne docs, and local zero-egress brain.
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  adk pack validate ./awpack/packs/mode-business-desk
+  adk pack build ./awpack/packs/mode-business-desk -o ./dist
+  adk pack install ./dist/mode-business-desk-0.1.0.tar.gz
+  adk pack enable mode-business-desk
+needs:
+  - openaw
+  - smb-ops-desk
+  - smb-lead-response
+  - smb-order-intake
+  - smb-invoicing
+  - smb-customer-followup
+  - salescompel
+  - zeroauthy
+  - aither-mail-calendar
+  - aither-brain-mcp
+  - secure-mcp
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - business_desk_status
+  - business_desk_morning_brief
+  - business_desk_workflow_plan
+status: preview
+licence: Apache-2.0
+tags: [mode, business-desk, crm, smb, mail, calendar, task-engineering]
