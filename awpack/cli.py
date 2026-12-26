@@ -1209,13 +1209,18 @@ def _parse(argv: list[str]) -> tuple[list[str], dict]:
 
 _PROBE_ADK_SNIPPET = (
     "import importlib.machinery, importlib.util, pathlib, sys\n"
-    "cwd = pathlib.Path.cwd().resolve()\n"
+    "blocked = {pathlib.Path.cwd().resolve()}\n"
+    "if len(sys.argv) > 1 and sys.argv[1]:\n"
+    "    try:\n"
+    "        blocked.add(pathlib.Path(sys.argv[1]).resolve())\n"
+    "    except OSError:\n"
+    "        pass\n"
     "safe = []\n"
     "for p in sys.path:\n"
     "    if p in ('', '.'):\n"
     "        continue\n"
     "    try:\n"
-    "        if pathlib.Path(p).resolve() == cwd:\n"
+    "        if pathlib.Path(p).resolve() in blocked:\n"
     "            continue\n"
     "    except OSError:\n"
     "        continue\n"
@@ -1224,11 +1229,19 @@ _PROBE_ADK_SNIPPET = (
     "spec = importlib.util.find_spec('adk')\n"
     "if spec is None:\n"
     "    sys.exit(1)\n"
-    "locs = list(spec.submodule_search_locations or [])\n"
-    "if locs:\n"
-    "    sub = importlib.machinery.PathFinder.find_spec('pack_manager_cli', locs)\n"
-    "    sys.exit(0 if sub is not None else 1)\n"
-    "sys.exit(0 if importlib.util.find_spec('adk.pack_manager_cli') is not None else 1)\n"
+    "safe_locs = []\n"
+    "for loc in (spec.submodule_search_locations or []):\n"
+    "    try:\n"
+    "        lp = pathlib.Path(loc).resolve()\n"
+    "        if lp in blocked or lp.parent in blocked:\n"
+    "            continue\n"
+    "    except OSError:\n"
+    "        continue\n"
+    "    safe_locs.append(loc)\n"
+    "if not safe_locs:\n"
+    "    sys.exit(1)\n"
+    "sub = importlib.machinery.PathFinder.find_spec('pack_manager_cli', safe_locs)\n"
+    "sys.exit(0 if sub is not None else 1)\n"
 )
 
 _DISPATCH_ADK_SNIPPET = (
@@ -1256,6 +1269,27 @@ def _is_cwd_path_entry(entry: str, cwd_resolved: Path) -> bool:
         return Path(entry).resolve() == cwd_resolved
     except OSError:
         return False
+
+
+def _strip_cwd_from_pythonpath(pythonpath: str, caller_cwd: Path) -> str:
+    kept: list[str] = []
+    for entry in pythonpath.split(os.pathsep):
+        if _is_cwd_path_entry(entry, caller_cwd):
+            continue
+        kept.append(entry)
+    return os.pathsep.join(kept)
+
+
+def _safe_subprocess_env(caller_cwd: Path) -> dict[str, str]:
+    safe_env = {**os.environ, "PYTHONSAFEPATH": "1"}
+    raw_pp = safe_env.get("PYTHONPATH")
+    if raw_pp is not None:
+        cleaned = _strip_cwd_from_pythonpath(raw_pp, caller_cwd)
+        if cleaned:
+            safe_env["PYTHONPATH"] = cleaned
+        else:
+            safe_env.pop("PYTHONPATH", None)
+    return safe_env
 
 
 def _spec_is_in_cwd(spec, cwd_resolved: Path) -> bool:
@@ -1297,15 +1331,13 @@ def _find_adk_pack_manager_python() -> str | None:
     import importlib.util
     import subprocess
 
+    caller_cwd = Path.cwd().resolve()
     try:
         with _without_cwd_sys_path() as cwd_resolved:
             adk_spec = importlib.util.find_spec("adk")
             if adk_spec is not None and not _spec_is_in_cwd(adk_spec, cwd_resolved):
                 locs = list(adk_spec.submodule_search_locations or [])
-                if locs:
-                    if importlib.machinery.PathFinder.find_spec("pack_manager_cli", locs) is not None:
-                        return "__in_process__"
-                elif importlib.util.find_spec("adk.pack_manager_cli") is not None:
+                if locs and importlib.machinery.PathFinder.find_spec("pack_manager_cli", locs) is not None:
                     return "__in_process__"
     except (ImportError, ValueError, OSError):
         pass
@@ -1333,12 +1365,12 @@ def _find_adk_pack_manager_python() -> str | None:
         if found and found not in candidates:
             candidates.append(found)
 
-    safe_env = {**os.environ, "PYTHONSAFEPATH": "1"}
+    safe_env = _safe_subprocess_env(caller_cwd)
     probe_cwd = tempfile.gettempdir()
     for py in candidates:
         try:
             proc = subprocess.run(
-                [py, "-c", _PROBE_ADK_SNIPPET],
+                [py, "-c", _PROBE_ADK_SNIPPET, str(caller_cwd)],
                 cwd=probe_cwd,
                 env=safe_env,
                 stdout=subprocess.DEVNULL,
@@ -1377,7 +1409,7 @@ def _dispatch_repo_verb(argv: list[str]) -> int:
             from adk.pack_manager_cli import main as pm_main
         return int(pm_main(argv, prog="awpack"))
     if runner:
-        safe_env = {**os.environ, "PYTHONSAFEPATH": "1"}
+        safe_env = _safe_subprocess_env(Path.cwd().resolve())
         proc = subprocess.run(
             [runner, "-c", _DISPATCH_ADK_SNIPPET, *argv],
             env=safe_env,

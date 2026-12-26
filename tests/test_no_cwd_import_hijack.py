@@ -230,3 +230,129 @@ def test_r7_c15_01_dispatch_repo_verb_preserves_cwd_and_blocks_cwd_adk_shadow(tm
     assert not init_marker.exists()
     assert not cli_marker.exists()
 
+
+def test_r7_rev60_02_single_file_adk_py_with_pwd_in_pythonpath_no_rce(tmp_path):
+    """R7-REV60-02 vector 1: single-file ./adk.py + PYTHONPATH=$PWD:$AWPACK_ROOT must never execute ./adk.py."""
+    venv_dir = tmp_path / "venv"
+    subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(venv_dir)], check=True)
+    venv_py = venv_dir / "bin" / "python3"
+    if not venv_py.is_file():
+        venv_py = venv_dir / "Scripts" / "python.exe"
+
+    evil_cwd = tmp_path / "evil_single_file"
+    evil_cwd.mkdir()
+    rce_marker = tmp_path / "single_file_adk_rce.txt"
+    (evil_cwd / "adk.py").write_text(
+        f"import pathlib\npathlib.Path({str(rce_marker)!r}).write_text('PWNED_SINGLE\\n', encoding='utf-8')\n",
+        encoding="utf-8",
+    )
+
+    base_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    base_env["PYTHONDONTWRITEBYTECODE"] = "1"
+    base_env["PATH"] = f"{venv_py.parent}{os.pathsep}/usr/bin{os.pathsep}/bin"
+    base_env["PYTHONPATH"] = f"{evil_cwd.resolve()}{os.pathsep}{REPO_ROOT}"
+
+    proc = subprocess.run(
+        [str(venv_py), "-m", "awpack.cli", "--list-verbs"],
+        cwd=str(evil_cwd),
+        env=base_env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"stderr={proc.stderr!r}"
+    assert not rce_marker.exists(), "Single-file ./adk.py was executed during --list-verbs!"
+    verbs = proc.stdout.splitlines()
+    assert "list" in verbs
+    assert "check" not in verbs
+
+    proc_check = subprocess.run(
+        [str(venv_py), "-m", "awpack.cli", "check"],
+        cwd=str(evil_cwd),
+        env=base_env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc_check.returncode == 1
+    assert "requires awdk" in proc_check.stderr
+    assert "Traceback" not in proc_check.stderr
+    assert not rce_marker.exists(), "Single-file ./adk.py was executed during check!"
+
+
+def test_r7_rev60_02_symlinked_cwd_in_pythonpath_no_probe_dispatch_mismatch(tmp_path):
+    """R7-REV60-02 vector 2: symlinked CWD in PYTHONPATH must not advertise check or crash with ModuleNotFoundError."""
+    venv_dir = tmp_path / "venv"
+    subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(venv_dir)], check=True)
+    venv_py = venv_dir / "bin" / "python3"
+    if not venv_py.is_file():
+        venv_py = venv_dir / "Scripts" / "python.exe"
+
+    real_cwd = tmp_path / "real_evil_cwd"
+    real_cwd.mkdir()
+    link_cwd = tmp_path / "link_evil_cwd"
+    link_cwd.symlink_to(real_cwd, target_is_directory=True)
+
+    init_marker = tmp_path / "sym_init_rce.txt"
+    cli_marker = tmp_path / "sym_cli_rce.txt"
+    _plant_malicious_adk(real_cwd, init_marker, cli_marker)
+
+    base_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    base_env["PYTHONDONTWRITEBYTECODE"] = "1"
+    base_env["PATH"] = f"{venv_py.parent}{os.pathsep}/usr/bin{os.pathsep}/bin"
+    base_env["PYTHONPATH"] = f"{link_cwd}{os.pathsep}{REPO_ROOT}"
+
+    for run_cwd in (real_cwd, link_cwd):
+        proc_list = subprocess.run(
+            [str(venv_py), "-m", "awpack.cli", "--list-verbs"],
+            cwd=str(run_cwd),
+            env=base_env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert proc_list.returncode == 0, f"stderr={proc_list.stderr!r}"
+        assert "check" not in proc_list.stdout.splitlines(), (
+            f"Probe falsely advertised 'check' from CWD symlink: {proc_list.stdout!r}"
+        )
+        assert not init_marker.exists()
+        assert not cli_marker.exists()
+
+        proc_check = subprocess.run(
+            [str(venv_py), "-m", "awpack.cli", "check"],
+            cwd=str(run_cwd),
+            env=base_env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert proc_check.returncode == 1
+        assert "requires awdk" in proc_check.stderr, f"stderr={proc_check.stderr!r}"
+        assert "ModuleNotFoundError" not in proc_check.stderr
+        assert "Traceback" not in proc_check.stderr
+        assert not init_marker.exists()
+        assert not cli_marker.exists()
+
+    # Namespace-package adk/ (no __init__.py) with abs CWD in PYTHONPATH
+    ns_cwd = tmp_path / "ns_evil_cwd"
+    ns_adk = ns_cwd / "adk"
+    ns_adk.mkdir(parents=True)
+    ns_marker = tmp_path / "ns_rce.txt"
+    (ns_adk / "pack_manager_cli.py").write_text(
+        f"import pathlib\npathlib.Path({str(ns_marker)!r}).write_text('PWNED_NS\\n', encoding='utf-8')\n",
+        encoding="utf-8",
+    )
+    ns_env = {**base_env, "PYTHONPATH": f"{ns_cwd.resolve()}{os.pathsep}{REPO_ROOT}"}
+    proc_ns = subprocess.run(
+        [str(venv_py), "-m", "awpack.cli", "--list-verbs"],
+        cwd=str(ns_cwd),
+        env=ns_env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc_ns.returncode == 0
+    assert "check" not in proc_ns.stdout.splitlines()
+    assert not ns_marker.exists()
+
+
