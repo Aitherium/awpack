@@ -654,6 +654,25 @@ def _refuse(as_json: bool, op: str, pack_id: str, dest: Path | None,
     return rc
 
 
+def _assert_no_symlinks(src_dir: Path) -> str | None:
+    """Fail-closed check rejecting any symlink at *src_dir* or anywhere inside it."""
+    if src_dir.is_symlink():
+        return f"pack source {src_dir} is a symlink; refusing to install"
+    for dirpath, dirnames, filenames in os.walk(src_dir, followlinks=False):
+        dp = Path(dirpath)
+        for name in dirnames:
+            cand = dp / name
+            if cand.is_symlink():
+                rel = cand.relative_to(src_dir)
+                return f"pack contains symlink directory {str(rel)!r}; refusing to install"
+        for name in filenames:
+            cand = dp / name
+            if cand.is_symlink():
+                rel = cand.relative_to(src_dir)
+                return f"pack contains symlink file {str(rel)!r}; refusing to install"
+    return None
+
+
 def cmd_install(registry: PackRegistry, pack_id: str,
                 dest: str | Path | None = None, as_json: bool = False,
                 replace: bool = False, allow_community: bool = False) -> int:
@@ -699,7 +718,15 @@ def cmd_install(registry: PackRegistry, pack_id: str,
         return _refuse(as_json, "install", pack_id, agents_dir,
                        f"unmet dependencies: {', '.join(unmet)}", 1)
 
+    src_dir = Path(manifest["_dir"])
+    sym_err = _assert_no_symlinks(src_dir)
+    if sym_err:
+        return _refuse(as_json, "install", pack_id, agents_dir, sym_err, 1)
+
     install_dir = agents_dir / pack_id
+    if install_dir.is_symlink():
+        return _refuse(as_json, "install", pack_id, agents_dir,
+                       f"{install_dir} is a symlink; refusing to replace", 1)
     if install_dir.exists() and not replace:
         return _refuse(as_json, "install", pack_id, agents_dir,
                        f"already installed at {install_dir}; "
@@ -716,7 +743,7 @@ def cmd_install(registry: PackRegistry, pack_id: str,
         agents_dir.mkdir(parents=True, exist_ok=True)
         if tmp_dir.exists() or tmp_dir.is_symlink():
             _rmtree_writable(tmp_dir)
-        shutil.copytree(manifest["_dir"], tmp_dir)
+        shutil.copytree(src_dir, tmp_dir)
         _ensure_user_writable(tmp_dir)
         (tmp_dir / INSTALL_RECORD).unlink(missing_ok=True)  # never trust a shipped one
         content_sha = tree_sha256(tmp_dir)
