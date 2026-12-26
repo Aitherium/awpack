@@ -1,0 +1,13 @@
+schema_version: 1
+name: gtm-infra
+version: 0.1.0
+entry_point: __init__.py
+description: >-
+  Headless GTM Infrastructure pack for openAW + AitherGenesis (Customer Graph,
+  Custom Objects, Event Workflows, HMAC Webhooks & Decision Card Gates).
+requires:
+  python: ">=3.10"
+permissions:
+  network:
+    - "https://www.openaw.org"
+    - "https://127.0.0.1:8101"
