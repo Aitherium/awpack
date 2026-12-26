@@ -36,6 +36,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import stat
 import sys
 import tempfile
 from pathlib import Path
@@ -75,6 +76,158 @@ def tree_sha256(root: Path) -> str:
         h.update(f.read_bytes())
         h.update(b"\x00")
     return h.hexdigest()
+
+
+def _ensure_user_writable(root: Path, *, ignore_errors: bool = False) -> None:
+    """Ensure owner r/w (and +x on directories) across *root* without following symlinks.
+
+    Walks top-down using ``os.lstat`` and ``os.scandir`` so read-only (``0555``/``0444``)
+    copies produced by ``shutil.copytree`` from immutable shelves (e.g. ``awnix``
+    ``bootc`` ``/usr/share/awpack``, Nix stores, or read-only mounts) become
+    user-writable before writing ``.awpack-install.json`` or removing the tree.
+    """
+    try:
+        st = os.lstat(root)
+    except FileNotFoundError:
+        return
+    except OSError:
+        if ignore_errors:
+            return
+        raise
+
+    if stat.S_ISLNK(st.st_mode):
+        return
+
+    needed_dir = stat.S_IRUSR | stat.S_IWUSR | stat.S_IXUSR
+    needed_file = stat.S_IRUSR | stat.S_IWUSR
+
+    if not stat.S_ISDIR(st.st_mode):
+        if stat.S_ISREG(st.st_mode) and (st.st_mode & needed_file) != needed_file:
+            try:
+                os.chmod(root, stat.S_IMODE(st.st_mode) | needed_file)
+            except OSError:
+                if not ignore_errors:
+                    raise
+        return
+
+    stack: list[Path] = [root]
+    while stack:
+        current = stack.pop()
+        try:
+            cur_st = os.lstat(current)
+        except OSError:
+            if ignore_errors:
+                continue
+            raise
+        if stat.S_ISLNK(cur_st.st_mode):
+            continue
+        if stat.S_ISDIR(cur_st.st_mode):
+            if (cur_st.st_mode & needed_dir) != needed_dir:
+                try:
+                    os.chmod(current, stat.S_IMODE(cur_st.st_mode) | needed_dir)
+                except OSError:
+                    if not ignore_errors:
+                        raise
+                    continue
+            try:
+                with os.scandir(current) as it:
+                    entries = list(it)
+            except OSError:
+                if ignore_errors:
+                    continue
+                raise
+            for entry in entries:
+                entry_path = Path(entry.path)
+                try:
+                    if entry.is_symlink():
+                        continue
+                    if entry.is_dir(follow_symlinks=False):
+                        stack.append(entry_path)
+                    elif entry.is_file(follow_symlinks=False):
+                        f_st = entry.stat(follow_symlinks=False)
+                        if (f_st.st_mode & needed_file) != needed_file:
+                            os.chmod(entry_path, stat.S_IMODE(f_st.st_mode) | needed_file)
+                except OSError:
+                    if not ignore_errors:
+                        raise
+        elif stat.S_ISREG(cur_st.st_mode):
+            if (cur_st.st_mode & needed_file) != needed_file:
+                try:
+                    os.chmod(current, stat.S_IMODE(cur_st.st_mode) | needed_file)
+                except OSError:
+                    if not ignore_errors:
+                        raise
+
+
+def _rmtree_writable(path: Path, *, ignore_errors: bool = False) -> None:
+    """Remove *path* even when files or directories inside it are read-only."""
+    try:
+        st = os.lstat(path)
+    except FileNotFoundError:
+        return
+    except OSError:
+        if ignore_errors:
+            return
+        raise
+
+    if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            return
+        except OSError:
+            if not ignore_errors:
+                raise
+        return
+
+    try:
+        _ensure_user_writable(path, ignore_errors=ignore_errors)
+    except OSError:
+        if not ignore_errors:
+            raise
+
+    resolved_root = os.path.normpath(os.fspath(path))
+
+    def _retry_after_chmod(func, failed_path, exc):
+        target = Path(failed_path)
+        candidates = [target]
+        if os.path.normpath(os.fspath(target)) != resolved_root:
+            candidates.insert(0, target.parent)
+        for candidate in candidates:
+            try:
+                cand_st = os.lstat(candidate)
+                if not stat.S_ISLNK(cand_st.st_mode):
+                    extra = stat.S_IRUSR | stat.S_IWUSR
+                    if stat.S_ISDIR(cand_st.st_mode):
+                        extra |= stat.S_IXUSR
+                    os.chmod(candidate, stat.S_IMODE(cand_st.st_mode) | extra)
+            except OSError:
+                pass
+        if func in (os.unlink, os.remove, os.rmdir):
+            try:
+                func(failed_path)
+                return
+            except OSError:
+                if ignore_errors:
+                    return
+                raise
+        if not ignore_errors:
+            if isinstance(exc, BaseException):
+                raise exc
+            if isinstance(exc, tuple) and len(exc) >= 2 and isinstance(exc[1], BaseException):
+                raise exc[1]
+            raise OSError(f"failed to remove {failed_path}")
+
+    try:
+        if sys.version_info >= (3, 12):
+            shutil.rmtree(path, onexc=_retry_after_chmod)
+        else:
+            shutil.rmtree(path, onerror=_retry_after_chmod)
+    except FileNotFoundError:
+        return
+    except OSError:
+        if not ignore_errors:
+            raise
 
 #: Who stands behind a shelf, declared in its `shelf.yaml`. A shelf with no
 #: shelf.yaml is `unlabelled` and behaves exactly as before (awnix points
@@ -561,9 +714,10 @@ def cmd_install(registry: PackRegistry, pack_id: str,
     moved_old = False
     try:
         agents_dir.mkdir(parents=True, exist_ok=True)
-        if tmp_dir.exists():
-            shutil.rmtree(tmp_dir)
+        if tmp_dir.exists() or tmp_dir.is_symlink():
+            _rmtree_writable(tmp_dir)
         shutil.copytree(manifest["_dir"], tmp_dir)
+        _ensure_user_writable(tmp_dir)
         (tmp_dir / INSTALL_RECORD).unlink(missing_ok=True)  # never trust a shipped one
         content_sha = tree_sha256(tmp_dir)
         (tmp_dir / INSTALL_RECORD).write_text(json.dumps({
@@ -571,13 +725,13 @@ def cmd_install(registry: PackRegistry, pack_id: str,
             "provenance": registry.provenance, "source": f"shelf:{registry.shelf}",
             "sha256": content_sha}, indent=2, sort_keys=True), encoding="utf-8")
         if install_dir.exists():
-            if old_dir.exists():
-                shutil.rmtree(old_dir)
+            if old_dir.exists() or old_dir.is_symlink():
+                _rmtree_writable(old_dir)
             os.replace(install_dir, old_dir)
             moved_old = True
         os.replace(tmp_dir, install_dir)
     except (OSError, PermissionError) as e:
-        shutil.rmtree(tmp_dir, ignore_errors=True)
+        _rmtree_writable(tmp_dir, ignore_errors=True)
         if moved_old and not install_dir.exists():
             try:
                 os.replace(old_dir, install_dir)
@@ -589,7 +743,7 @@ def cmd_install(registry: PackRegistry, pack_id: str,
         return _refuse(as_json, "install", pack_id, agents_dir,
                        f"install failed: {e}", 1)
     if moved_old:
-        shutil.rmtree(old_dir, ignore_errors=True)
+        _rmtree_writable(old_dir, ignore_errors=True)
 
     install_cmd = manifest.get("install", "").strip()
     if as_json:
@@ -640,10 +794,10 @@ def cmd_remove(registry: PackRegistry, pack_id: str,
                        f"{install_dir} declares id {installed.get('id')!r}; refusing", 1)
     trash = agents_dir / f".{pack_id}.removing"
     try:
-        if trash.exists():
-            shutil.rmtree(trash)
+        if trash.exists() or trash.is_symlink():
+            _rmtree_writable(trash)
         os.replace(install_dir, trash)
-        shutil.rmtree(trash)
+        _rmtree_writable(trash)
     except (OSError, PermissionError) as e:
         return _refuse(as_json, "remove", pack_id, agents_dir,
                        f"remove failed: {e}", 1)
@@ -814,7 +968,7 @@ def _self_test() -> int:
         reg_b.packs["bad_runtime"] = {**reg_b.packs["bad_runtime"], "runtime": ""}
         assert cmd_install(reg_b, "bad_runtime", dest=agents, replace=True) == 1
         assert (bogus / "keep.txt").is_file(), "replace deleted a non-pack dir"
-        shutil.rmtree(bogus)
+        _rmtree_writable(bogus)
 
         # DEST OVERRIDE: AWPACK_INSTALL_DIR steers the default, --dest beats it
         env_dir = tmp / "env-agents"
@@ -938,16 +1092,39 @@ def _self_test() -> int:
         if real_shelf.is_dir() and (real_shelf / "shelf.yaml").is_file():
             assert reg_real.provenance == "first-party", reg_real.provenance
 
+        # Read-only shelf (0555 dirs / 0444 files, e.g. immutable bootc /usr/share/awpack)
+        ro_shelf = tmp / "ro-shelf"
+        ro_pack = ro_shelf / "ro_pack"
+        (ro_pack / "nested").mkdir(parents=True)
+        (ro_pack / "pack.yaml").write_text(
+            "id: ro_pack\nversion: 1.0.0\nsummary: read-only shelf pack\nstatus: preview\n",
+            encoding="utf-8",
+        )
+        (ro_pack / "nested" / "README.md").write_text("# RO Pack\n", encoding="utf-8")
+        for p in sorted(ro_shelf.rglob("*"), reverse=True):
+            os.chmod(p, 0o555 if p.is_dir() else 0o444)
+        os.chmod(ro_shelf, 0o555)
+        reg_ro = PackRegistry(ro_shelf)
+        assert reg_ro.discover() == 1
+        ro_dest = tmp / "ro-dest"
+        assert cmd_install(reg_ro, "ro_pack", dest=ro_dest) == 0, \
+            "install from read-only shelf failed"
+        assert not (ro_dest / ".ro_pack.installing").exists(), \
+            "zombie .installing dir left behind"
+        assert cmd_verify(reg_ro, "ro_pack", dest=ro_dest) == 0
+        assert cmd_install(reg_ro, "ro_pack", dest=ro_dest, replace=True) == 0
+        assert cmd_remove(reg_ro, "ro_pack", dest=ro_dest) == 0
+
         print("self-test: all commands work, refusals fire correctly, "
-              "an empty shelf exits 2 rather than 0, and a community pack never "
-              "installs without --allow-community")
+              "an empty shelf exits 2 rather than 0, read-only shelves install "
+              "cleanly, and a community pack never installs without --allow-community")
         return 0
 
     except AssertionError as e:
         print(f"self-test assertion failed: {e}", file=sys.stderr)
         return 1
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        _rmtree_writable(tmp, ignore_errors=True)
 
 
 def resolve_shelf(env: dict | None = None, here: Path | None = None) -> Path:
