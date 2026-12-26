@@ -5,10 +5,38 @@ import json
 import os
 import ssl
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Any, Dict, Optional
 
-_GENESIS_URL = os.environ.get("AITHER_GENESIS_URL", "https://127.0.0.1:8001").rstrip("/")
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+
+
+def _genesis_base() -> str:
+    return (os.environ.get("AITHER_GENESIS_URL") or "https://127.0.0.1:8001").strip().rstrip("/")
+
+
+def _ssl_ctx(url: str = "") -> ssl.SSLContext:
+    for env_var in ("AITHER_CA_BUNDLE", "SSL_CERT_FILE"):
+        ca_path = (os.environ.get(env_var) or "").strip()
+        if ca_path and os.path.isfile(ca_path):
+            return ssl.create_default_context(cafile=ca_path)
+    ctx = ssl.create_default_context()
+    host = ""
+    if url:
+        try:
+            host = (urllib.parse.urlparse(url).hostname or "").strip().lower().rstrip(".")
+        except ValueError:
+            host = ""
+    allow_insecure = (os.environ.get("AITHER_ALLOW_INSECURE_LOOPBACK") or "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+    if allow_insecure and host in _LOOPBACK_HOSTS:
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+    return ctx
 
 
 def _internal_headers() -> Dict[str, str]:
@@ -21,8 +49,8 @@ def _internal_headers() -> Dict[str, str]:
 
 
 def _call(method: str, path: str, body: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    url = f"{_GENESIS_URL}{path}"
-    ctx = ssl._create_unverified_context() if url.startswith("https://") else None
+    url = f"{_genesis_base()}{path}"
+    ctx = _ssl_ctx(url) if url.lower().startswith("https://") else None
     data = json.dumps(body).encode("utf-8") if body is not None else None
     req = urllib.request.Request(url, data=data, headers=_internal_headers(), method=method)
     try:
