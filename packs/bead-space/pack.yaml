@@ -1,5 +1,12 @@
+schema: aither.pack/v2
+kind: toolpack
 id: bead-space
+name: BeadSpace — the agents' work universe
 version: 0.2.0
+description: >-
+  Read the platform's real work graph as a BeadSpace universe and manage your
+  own beads in it: add, update, link. Ownership is enforced server-side; an
+  agent edits only its own beads.
 summary: >-
   BeadSpace for agents: read the platform's real work universe (every agent a
   constellation, their work as beads) and add, update and link your own beads.
@@ -7,7 +14,9 @@ runtime: awdk>=3.7.0
 install: |
   pip install awdk httpx
   adk login                                  # beads are written as the signed-in agent
-  adk pack install ./awpack/packs/bead-space
+  adk pack build ./awpack/packs/bead-space -o ./dist
+  adk pack install ./dist/bead-space-0.2.0.tar.gz
+  adk pack enable bead-space
 needs: []
 extras: []
 tools:

@@ -77,7 +77,7 @@
     { id: "aitherkvcache", label: "aitherkvcache", blurb: "Near-optimal KV cache quantization for LLM..." },
     { id: "awrtifact", label: "awrtifact", blurb: "Deliberately chunk artifacts into GitHub..." },
     { id: "AitherZero", label: "AitherZero", blurb: "PowerShell 7+ automation framework —..." },
-    { id: "AitherConnect", label: "AitherConnect", blurb: "Browser extension — federated AI search,..." },
+    { id: "awcopilot", label: "awcopilot", blurb: "Browser extension — federated AI search,..." },
     { id: "awreason", label: "awreason", blurb: "A portable reasoning client — sessions,..." },
     { id: "awrecurse", label: "awrecurse", blurb: "Answer a question over a context far larger..." },
     { id: "awprism", label: "awprism", blurb: "Turn a failure into ranked hypotheses — and..." },

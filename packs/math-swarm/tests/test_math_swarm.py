@@ -1,5 +1,9 @@
+import importlib.util
 import os
+import shutil
 import sys
+
+import pytest
 
 PACK_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PACK_DIR not in sys.path:
@@ -9,7 +13,11 @@ from engine import run_abc_swarm
 from lambda_worker import handler as lambda_handler
 from verifiers import verify_abc_triple, verify_lean4, verify_ramsey_coloring, verify_z3_smt2
 
+HAS_LEAN = shutil.which("lean") is not None
+HAS_Z3 = shutil.which("z3") is not None or importlib.util.find_spec("z3") is not None
 
+
+@pytest.mark.skipif(not HAS_LEAN, reason="lean binary not installed in this environment")
 def test_lean4_valid_proof_passes():
     code = """
 theorem add_zero_right (n : Nat) : n + 0 = n := by
@@ -30,6 +38,7 @@ theorem fake_rh : 1 = 2 := by
     assert "forbidden_token" in res.get("rejected_reason", "")
 
 
+@pytest.mark.skipif(not HAS_LEAN, reason="lean binary not installed in this environment")
 def test_lean4_rejects_invalid_proof():
     code = """
 theorem bogus : 1 = 2 := by
@@ -52,6 +61,7 @@ def test_abc_reyssat_world_record_triple():
     assert res["is_high_quality"] is True
 
 
+@pytest.mark.skipif(not HAS_Z3, reason="z3 binary/package not installed in this environment")
 def test_z3_proves_unsat_and_finds_sat():
     unsat_smt = "(declare-const x Int)(assert (> x 0))(assert (< x 0))"
     assert verify_z3_smt2(unsat_smt)["status"] == "unsat"

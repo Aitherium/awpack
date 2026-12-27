@@ -54,7 +54,7 @@ def _import_awpatch():
         sys.modules.update(saved_mods)
         return None, (
             f"awpatch brick not installed ({type(exc).__name__}: {exc}). "
-            "Install with: pip install -e AitherOS/packages/awpatch"
+            "Install the `awpatch` package before running awpatch tools."
         )
     finally:
         sys.path[:] = saved_path
@@ -62,7 +62,7 @@ def _import_awpatch():
     sys.modules.update(saved_mods)
     return None, (
         "awpatch brick not found (shadowed by toolpack directory). "
-        "Install with: pip install -e AitherOS/packages/awpatch"
+        "Install the `awpatch` package before running awpatch tools."
     )
 
 
@@ -137,12 +137,12 @@ def awpatch_apply(
     local_only: bool = False,
 ) -> str:
     """Verify Ed25519 and RED->PATCH->GREEN proofs first (fail-closed), enforce
-    the `approval_required: true` guard on `prod` hosts (e.g. `garg-jason`), and
+    the `approval_required: true` guard on `prod` hosts (e.g. `prod-host`), and
     deploy verified patches via `:8240` `/agents/microsec-soc-sweep/deploy` or
     atomic local policy application with a rollback snapshot.
 
     `mode` must be `audit` (default) or `enforce`. `targets` is an optional
-    comma-separated list such as `local,dgx-spark`. Mutating `prod` is refused
+    comma-separated list such as `local,remote-gpu`. Mutating `prod` is refused
     unless `include_prod=True`, `prod_approved=True`, AND a non-empty human
     Decision Card `approval_card_id` are all explicitly supplied. Returns JSON,
     never raises.

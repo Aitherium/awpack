@@ -51,7 +51,12 @@ def test_pka_validate_dev_load_playbook_yaml_and_skill_frontmatter(tmp_path: Pat
 
 
 def test_build_runtime_compiles_zero_libc_elf_and_wasm_with_sha256_parity(tmp_path: Path) -> None:
+    import shutil
+    import pytest
+
     tools = _load_tools()
+    if tools._find_source_c() is None or not shutil.which("clang") or not shutil.which("wasm-ld"):
+        pytest.skip("awzeal_microsec.c source or clang/wasm-ld toolchain not available in this environment")
     res = json.loads(tools.microsec_playbook_build_runtime(output_dir=str(tmp_path / "build")))
     assert res["ok"] is True, res
     assert res["elf"]["elf64_static_zero_libc"] is True
@@ -125,8 +130,8 @@ def test_bootstrap_refuses_prod_and_stage_hf_enforces_bytes_sha_secrets_and_b2_g
     assert fake_tok not in json.dumps(sec_res)
 
 
-def test_preflight_never_false_greens_when_primary_spark_lanes_down() -> None:
-    """Regression test for P0-1 (#82): dead primary DGX Spark lanes MUST fail preflight
+def test_preflight_never_false_greens_when_primary_remote_lanes_down() -> None:
+    """Regression test for P0-1 (#82): dead primary remote lanes MUST fail preflight
     and surface explicit degraded lane warnings/gaps even when local failover is up."""
     import threading
     from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -168,11 +173,11 @@ def test_preflight_never_false_greens_when_primary_spark_lanes_down() -> None:
     t.start()
     try:
         tools = _load_tools()
-        # Case A: Both primary DGX Spark lanes dead, local 5090 failover healthy -> MUST NOT false-green!
+        # Case A: Both primary remote lanes dead, local failover healthy -> MUST NOT false-green!
         degraded_lanes = json.dumps([
-            {"name": "dgx_spark_aitherzeal", "url": "http://127.0.0.1:1/health", "role": "primary_spark"},
-            {"name": "dgx_spark_qwen4_v2", "url": "http://127.0.0.1:1/health", "role": "primary_spark"},
-            {"name": "local_5090_aitherzeal", "url": f"http://127.0.0.1:{port}/health", "role": "local_failover"},
+            {"name": "remote_primary_aitherzeal", "url": "http://127.0.0.1:1/health", "role": "primary_remote"},
+            {"name": "remote_primary_qwen4_v2", "url": "http://127.0.0.1:1/health", "role": "primary_remote"},
+            {"name": "local_awzeal", "url": f"http://127.0.0.1:{port}/health", "role": "local_failover"},
         ])
         pre = json.loads(tools.microsec_playbook_preflight(llm_lanes_json=degraded_lanes))
         inf = pre["checks"]["inference_lanes"]
@@ -182,12 +187,15 @@ def test_preflight_never_false_greens_when_primary_spark_lanes_down() -> None:
         assert inf["spark_primary_ok"] is False
         assert inf["failover_active"] is True
         assert inf["status"] == "degraded_spark_down_failover_active"
-        assert "dgx_spark_aitherzeal" in inf["down_lanes"]
-        assert "dgx_spark_qwen4_v2" in inf["down_lanes"]
-        assert any("Primary DGX Spark" in g for g in pre["gaps"])
-        assert any("Primary DGX Spark" in w for w in pre["warnings"])
+        assert "remote_primary_aitherzeal" in inf["down_lanes"]
+        assert "remote_primary_qwen4_v2" in inf["down_lanes"]
+        assert any("Primary remote inference" in g for g in pre["gaps"])
+        assert any("Primary remote inference" in w for w in pre["warnings"])
+        # ShadowBroker is optional and cleanly skipped when AITHER_SHADOWBROKER_URL is unset
+        assert pre["checks"]["shadowbroker"]["ok"] is True
+        assert pre["checks"]["shadowbroker"]["skipped"] is True
 
-        # Case B: Live Tier-2 completion probe with dead Spark runs on failover, measures latency,
+        # Case B: Live Tier-2 completion probe with dead primary runs on failover, measures latency,
         # and still fails closed when require_spark_primary=True
         e2e_deg, e2e_warn, e2e_gaps = tools._probe_inference_lanes(
             degraded_lanes, run_completion_probe=True, require_spark_primary=True
@@ -201,9 +209,9 @@ def test_preflight_never_false_greens_when_primary_spark_lanes_down() -> None:
 
         # Case C: All lanes healthy -> ok=True, degraded=False, live completion probe passes
         healthy_lanes = json.dumps([
-            {"name": "dgx_spark_aitherzeal", "url": f"http://127.0.0.1:{port}/health", "role": "primary_spark"},
-            {"name": "dgx_spark_qwen4_v2", "url": f"http://127.0.0.1:{port}/health", "role": "primary_spark"},
-            {"name": "local_5090_aitherzeal", "url": f"http://127.0.0.1:{port}/health", "role": "local_failover"},
+            {"name": "remote_primary_aitherzeal", "url": f"http://127.0.0.1:{port}/health", "role": "primary_remote"},
+            {"name": "remote_primary_qwen4_v2", "url": f"http://127.0.0.1:{port}/health", "role": "primary_remote"},
+            {"name": "local_awzeal", "url": f"http://127.0.0.1:{port}/health", "role": "local_failover"},
         ])
         t2_ok, t2_warn, t2_gaps = tools._probe_inference_lanes(
             healthy_lanes, run_completion_probe=True, require_spark_primary=True
@@ -217,3 +225,21 @@ def test_preflight_never_false_greens_when_primary_spark_lanes_down() -> None:
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_verify_e2e_skips_shadowbroker_cleanly_when_unconfigured(monkeypatch) -> None:
+    """AWPACK-06: verify_e2e must skip ShadowBroker cleanly when AITHER_SHADOWBROKER_URL is unset."""
+    monkeypatch.delenv("AITHER_SHADOWBROKER_URL", raising=False)
+    tools = _load_tools()
+    res = json.loads(
+        tools.microsec_playbook_verify_e2e(
+            threat_feed_url="http://127.0.0.1:1",
+            elf_path="/nonexistent/awzeal_microsec",
+            policy_dir="/nonexistent/policy",
+            llm_lanes_json=json.dumps([{"name": "local_awzeal", "url": "http://127.0.0.1:1/health", "role": "local"}]),
+        )
+    )
+    sb_gate = res["gates"]["shadowbroker_live_200"]
+    assert sb_gate["ok"] is True
+    assert sb_gate["skipped"] is True
+    assert not any("ShadowBroker" in e for e in res["errors"])

@@ -1,12 +1,20 @@
+schema: aither.pack/v2
+kind: toolpack
 id: ps5-bridge
+name: PS5 bridge — agents play relinked PS5 titles
 version: 0.1.0
+description: >-
+  Let an agent play a relinked PS5 title: watch its frames and hold buttons on
+  its pad through the AnyPS5 Aither bridge.
 summary: >-
   Let an agent play a relinked PS5 title: watch its frames and hold buttons on
   its pad through the AnyPS5 Aither bridge.
 runtime: awdk>=3.7.0
 install: |
   pip install awdk
-  adk pack install ./awpack/packs/ps5-bridge
+  adk pack build ./awpack/packs/ps5-bridge -o ./dist
+  adk pack install ./dist/ps5-bridge-0.1.0.tar.gz
+  adk pack enable ps5-bridge
   # then start the relinked title with APS5_AGENT_BRIDGE=47500
 needs: []
 extras: []
@@ -20,4 +28,4 @@ status: preview
 # Our client only. AnyPS5 itself (GPL-2.0-only) runs as a separate process and
 # is never shipped in this pack; the bridge is github.com/wizzense/AnyPS5 PR #1.
 licence: proprietary
-tier: pro
+tier: professional

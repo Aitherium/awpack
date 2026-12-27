@@ -7,7 +7,8 @@ Parse inbound email, PDF, or web-form orders into structured JSON, gate every re
 ## Install
 
 ```bash
-adk pack install ./awpack/packs/smb-order-intake
+adk pack build ./awpack/packs/smb-order-intake -o ./dist
+adk pack install ./dist/smb-order-intake-0.1.0.tar.gz
 adk pack enable smb-order-intake
 ```
 

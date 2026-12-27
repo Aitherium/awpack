@@ -2,7 +2,7 @@
 
 Self-hosted long-form community forum integration for AitherOS, built around
 upstream [Discourse](https://github.com/discourse/discourse) (`GPL-2.0-or-later`)
-and the Apache-2.0 [`awdiscourse`](../../AitherOS/packages/awdiscourse) brick.
+and the Apache-2.0 `awdiscourse` companion brick.
 
 **Clean GPL boundary:** This pack does not vendor, fork, or link Discourse's
 Ruby/Ember source code. Discourse runs strictly as its own isolated OCI container

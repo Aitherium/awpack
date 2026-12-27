@@ -6,9 +6,8 @@ import json
 from importlib import util
 from pathlib import Path
 
+import pytest
 from adk import pack_author
-from awseal import keys as awseal_keys
-from awseal import seal as awseal_mod
 
 PACK_DIR = Path(__file__).resolve().parents[1]
 
@@ -21,7 +20,7 @@ def _load_tools():
     return mod
 
 
-def _build_signed_bundle(tmp_path: Path, key_path: Path, bundle_id: str, rule_id: str):
+def _build_signed_bundle(awseal_mod, tmp_path: Path, key_path: Path, bundle_id: str, rule_id: str):
     src = tmp_path / bundle_id
     src.mkdir(parents=True, exist_ok=True)
     patch = {
@@ -82,10 +81,12 @@ def test_pka_validate_dev_load_and_build(tmp_path: Path) -> None:
 
 
 def test_tools_verify_tamper_apply_prod_guard_rollback_and_awpack_roundtrip(tmp_path: Path) -> None:
+    awseal_keys = pytest.importorskip("awseal.keys")
+    awseal_mod = pytest.importorskip("awseal.seal")
     tools = _load_tools()
     key = awseal_keys.generate(tmp_path / "pack.key")
-    b1, pub = _build_signed_bundle(tmp_path, key, "pack-b1", "RULE-0001")
-    b2, _ = _build_signed_bundle(tmp_path, key, "pack-b2", "RULE-0002")
+    b1, pub = _build_signed_bundle(awseal_mod, tmp_path, key, "pack-b1", "RULE-0001")
+    b2, _ = _build_signed_bundle(awseal_mod, tmp_path, key, "pack-b2", "RULE-0002")
 
     # Verify valid bundle
     v1 = json.loads(tools.awpatch_verify(source=json.dumps(b1), expect_key=pub))
@@ -103,7 +104,7 @@ def test_tools_verify_tamper_apply_prod_guard_rollback_and_awpack_roundtrip(tmp_
     blocked = json.loads(
         tools.awpatch_apply(
             mode="enforce",
-            targets="local,garg-jason",
+            targets="local,prod-host",
             bundle=json.dumps(b1),
             expect_key=pub,
             policy_dir=str(pdir),

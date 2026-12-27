@@ -1,5 +1,11 @@
+schema: aither.pack/v2
+kind: toolpack
 id: openaw
+name: openAW — Open Access World & AitherOne Office
 version: 0.3.1
+description: >-
+  openAW collaboration, AitherOne Office Suite (Docs, Sheets, Slides, Notebooks, Tables, Proposals),
+  and Dual-Blog Studio (Engineering vs. Journal + Substack) tool pack for Lyra, Vera, Hera, and awdk agents.
 summary: >-
   openAW collaboration, AitherOne Office Suite (Docs, Sheets, Slides, Notebooks, Tables, Proposals),
   and Dual-Blog Studio (Engineering vs. Journal + Substack) tool pack for Lyra, Vera, Hera, and awdk agents.
@@ -9,7 +15,9 @@ install: |
   # Sign in with `adk login` (RFC 8628 device flow) or store OPENAW_PAT in AitherSecrets:
   # Create a Personal Access Token (oaw_pat_...) at https://www.openaw.org (Account -> API / MCP tokens)
   export OPENAW_PAT="oaw_pat_..."
-  adk pack install ./awpack/packs/openaw
+  adk pack build ./awpack/packs/openaw -o ./dist
+  adk pack install ./dist/openaw-0.3.1.tar.gz
+  adk pack enable openaw
 needs: []
 extras: []
 tools:

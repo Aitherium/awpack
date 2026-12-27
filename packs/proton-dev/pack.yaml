@@ -1,5 +1,13 @@
+schema: aither.pack/v2
+kind: toolpack
 id: proton-dev
+name: Proton for Developers Sovereign Pack
 version: 0.1.0
+description: >-
+  Proton for Developers sovereign vault, Drive escrow, and Lumo privacy-tier
+  agent pack: audited pass-cli vault status/listing/secret reads with hard
+  Aither-Breakglass separation of duties, AitherSecrets mirror sync, native
+  proton-drive CLI operations, RKE004/SK004 escrow checks, and Lumo API chat.
 summary: >-
   Proton for Developers sovereign vault, Drive escrow, and Lumo privacy-tier
   agent pack: audited pass-cli vault status/listing/secret reads with hard
@@ -25,5 +33,6 @@ tools:
   - proton_lumo_chat
 status: published
 licence: Apache-2.0
+category: tool_packs
 tier: free
 entitlements: []

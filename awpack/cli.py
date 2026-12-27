@@ -33,9 +33,11 @@ Exit codes:
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
+import stat
 import sys
 import tempfile
 from pathlib import Path
@@ -75,6 +77,158 @@ def tree_sha256(root: Path) -> str:
         h.update(f.read_bytes())
         h.update(b"\x00")
     return h.hexdigest()
+
+
+def _ensure_user_writable(root: Path, *, ignore_errors: bool = False) -> None:
+    """Ensure owner r/w (and +x on directories) across *root* without following symlinks.
+
+    Walks top-down using ``os.lstat`` and ``os.scandir`` so read-only (``0555``/``0444``)
+    copies produced by ``shutil.copytree`` from immutable shelves (e.g. ``awnix``
+    ``bootc`` ``/usr/share/awpack``, Nix stores, or read-only mounts) become
+    user-writable before writing ``.awpack-install.json`` or removing the tree.
+    """
+    try:
+        st = os.lstat(root)
+    except FileNotFoundError:
+        return
+    except OSError:
+        if ignore_errors:
+            return
+        raise
+
+    if stat.S_ISLNK(st.st_mode):
+        return
+
+    needed_dir = stat.S_IRUSR | stat.S_IWUSR | stat.S_IXUSR
+    needed_file = stat.S_IRUSR | stat.S_IWUSR
+
+    if not stat.S_ISDIR(st.st_mode):
+        if stat.S_ISREG(st.st_mode) and (st.st_mode & needed_file) != needed_file:
+            try:
+                os.chmod(root, stat.S_IMODE(st.st_mode) | needed_file)
+            except OSError:
+                if not ignore_errors:
+                    raise
+        return
+
+    stack: list[Path] = [root]
+    while stack:
+        current = stack.pop()
+        try:
+            cur_st = os.lstat(current)
+        except OSError:
+            if ignore_errors:
+                continue
+            raise
+        if stat.S_ISLNK(cur_st.st_mode):
+            continue
+        if stat.S_ISDIR(cur_st.st_mode):
+            if (cur_st.st_mode & needed_dir) != needed_dir:
+                try:
+                    os.chmod(current, stat.S_IMODE(cur_st.st_mode) | needed_dir)
+                except OSError:
+                    if not ignore_errors:
+                        raise
+                    continue
+            try:
+                with os.scandir(current) as it:
+                    entries = list(it)
+            except OSError:
+                if ignore_errors:
+                    continue
+                raise
+            for entry in entries:
+                entry_path = Path(entry.path)
+                try:
+                    if entry.is_symlink():
+                        continue
+                    if entry.is_dir(follow_symlinks=False):
+                        stack.append(entry_path)
+                    elif entry.is_file(follow_symlinks=False):
+                        f_st = entry.stat(follow_symlinks=False)
+                        if (f_st.st_mode & needed_file) != needed_file:
+                            os.chmod(entry_path, stat.S_IMODE(f_st.st_mode) | needed_file)
+                except OSError:
+                    if not ignore_errors:
+                        raise
+        elif stat.S_ISREG(cur_st.st_mode):
+            if (cur_st.st_mode & needed_file) != needed_file:
+                try:
+                    os.chmod(current, stat.S_IMODE(cur_st.st_mode) | needed_file)
+                except OSError:
+                    if not ignore_errors:
+                        raise
+
+
+def _rmtree_writable(path: Path, *, ignore_errors: bool = False) -> None:
+    """Remove *path* even when files or directories inside it are read-only."""
+    try:
+        st = os.lstat(path)
+    except FileNotFoundError:
+        return
+    except OSError:
+        if ignore_errors:
+            return
+        raise
+
+    if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            return
+        except OSError:
+            if not ignore_errors:
+                raise
+        return
+
+    try:
+        _ensure_user_writable(path, ignore_errors=ignore_errors)
+    except OSError:
+        if not ignore_errors:
+            raise
+
+    resolved_root = os.path.normpath(os.fspath(path))
+
+    def _retry_after_chmod(func, failed_path, exc):
+        target = Path(failed_path)
+        candidates = [target]
+        if os.path.normpath(os.fspath(target)) != resolved_root:
+            candidates.insert(0, target.parent)
+        for candidate in candidates:
+            try:
+                cand_st = os.lstat(candidate)
+                if not stat.S_ISLNK(cand_st.st_mode):
+                    extra = stat.S_IRUSR | stat.S_IWUSR
+                    if stat.S_ISDIR(cand_st.st_mode):
+                        extra |= stat.S_IXUSR
+                    os.chmod(candidate, stat.S_IMODE(cand_st.st_mode) | extra)
+            except OSError:
+                pass
+        if func in (os.unlink, os.remove, os.rmdir):
+            try:
+                func(failed_path)
+                return
+            except OSError:
+                if ignore_errors:
+                    return
+                raise
+        if not ignore_errors:
+            if isinstance(exc, BaseException):
+                raise exc
+            if isinstance(exc, tuple) and len(exc) >= 2 and isinstance(exc[1], BaseException):
+                raise exc[1]
+            raise OSError(f"failed to remove {failed_path}")
+
+    try:
+        if sys.version_info >= (3, 12):
+            shutil.rmtree(path, onexc=_retry_after_chmod)
+        else:
+            shutil.rmtree(path, onerror=_retry_after_chmod)
+    except FileNotFoundError:
+        return
+    except OSError:
+        if not ignore_errors:
+            raise
 
 #: Who stands behind a shelf, declared in its `shelf.yaml`. A shelf with no
 #: shelf.yaml is `unlabelled` and behaves exactly as before (awnix points
@@ -217,12 +371,25 @@ class PackRegistry:
         return len(self.packs)
 
     def get(self, pack_id: str) -> dict | None:
-        """Fetch one pack manifest, or None if not found."""
-        return self.packs.get(pack_id)
+        """Fetch one pack manifest (resolving compatibility aliases), or None if not found."""
+        canonical = resolve_pack_id(pack_id)
+        return self.packs.get(pack_id) or self.packs.get(canonical)
 
     def all(self) -> dict:
         """Return all discovered packs as {id: manifest}."""
         return self.packs
+
+
+PACK_ALIASES: dict[str, str] = {
+    "opencopilot.dev": "opencopilot-dev",
+    "opencopilot_dev": "opencopilot-dev",
+}
+
+
+def resolve_pack_id(pack_id: str) -> str:
+    """Resolve compatibility aliases (e.g. opencopilot.dev) to canonical hyphenated slug."""
+    cleaned = (pack_id or "").strip()
+    return PACK_ALIASES.get(cleaned, cleaned)
 
 
 def install_root(dest: str | Path | None = None, env: dict | None = None) -> Path:
@@ -309,51 +476,13 @@ def cmd_search(registry: PackRegistry, query: str, as_json: bool = False) -> int
     return 0
 
 
-def _repo_roots() -> list[Path]:
-    """Likely AitherOS repo roots (where `lib/packs/manifest.py` lives).
-
-    awpack may run from an installed wheel (no repo) or from a checkout. These
-    are only CANDIDATES; the caller checks for the loader file before use.
-    """
-    here = Path(__file__).resolve()
-    roots = [Path.cwd(), Path.cwd() / "AitherOS"]
-    roots.extend([here.parents[i] for i in range(1, 4)])
-    roots.extend([here.parents[i] / "AitherOS" for i in range(1, 4)])
-    return roots
-
-
-def _load_pack_manifest():
-    """Import ``lib.packs.manifest`` from a repo checkout, or None."""
-    for root in _repo_roots():
-        try:
-            if (root / "lib" / "packs" / "manifest.py").is_file():
-                if str(root) not in sys.path:
-                    sys.path.insert(0, str(root))
-                break
-        except OSError:
-            continue
-    try:
-        from lib.packs import manifest as pack_manifest
-    except Exception:  # noqa: BLE001 - no repo checkout = no v2 loader
-        return None
-    return pack_manifest
-
-
-def _v2_show(pack_id: str) -> int | None:
-    """Render the v2 view when the id is not on this shelf. None = no loader."""
-    pack_manifest = _load_pack_manifest()
-    if pack_manifest is None:
-        return None
-    if not pack_manifest.get(pack_id):
-        return None
-    return pack_manifest.show(pack_id)
-
-
-def cmd_show(registry: PackRegistry, pack_id: str) -> int:
+def cmd_show(registry: PackRegistry, pack_id: str, as_json: bool = False) -> int:
     """Show one pack's manifest."""
     if registry.errors:
         for err in registry.errors:
             print(f"  {err}", file=sys.stderr)
+        _emit(as_json, {"ok": False, "op": "show", "id": pack_id,
+                        "detail": "; ".join(registry.errors)})
         return 2
     if not registry.packs:
         # An EMPTY shelf cannot answer "does this pack exist". Reporting
@@ -361,43 +490,54 @@ def cmd_show(registry: PackRegistry, pack_id: str) -> int:
         # as "that pack is not a thing" when the truth is "I can see nothing
         # at all". cmd_list already calls this 2; these two must agree, or the
         # exit code means something different depending on which you called.
-        v2 = _v2_show(pack_id)
-        if v2 is not None:
-            return v2
-        print("no packs on the shelf -- cannot say whether "
-              f"{pack_id!r} exists", file=sys.stderr)
-        return 2
+        return _refuse(
+            as_json,
+            "show",
+            pack_id,
+            None,
+            f"no packs on the shelf -- cannot say whether {pack_id!r} exists",
+            2,
+        )
     manifest = registry.get(pack_id)
     if not manifest:
-        # Not on this shelf: fall through to the ONE v2 loader, which reads
-        # every legacy shape in an AitherOS checkout (toolpacks, Library,
-        # app manifests, collections).
-        v2 = _v2_show(pack_id)
-        if v2 is not None:
-            return v2
-        print(f"pack not found: {pack_id!r}", file=sys.stderr)
-        return 1
+        return _refuse(as_json, "show", pack_id, None,
+                       f"pack not found: {pack_id!r}", 1)
+    canonical_id = str(manifest.get("id") or resolve_pack_id(pack_id))
     d = manifest["_dir"]
+    if as_json:
+        public_manifest = {k: v for k, v in manifest.items() if not k.startswith("_")}
+        _emit(True, {
+            "ok": True,
+            "op": "show",
+            "id": canonical_id,
+            "provenance": registry.provenance,
+            "manifest": public_manifest,
+            "detail": f"shown {canonical_id}",
+        })
+        return 0
     manifest_file = d / "pack.yaml"
-    print(f"Pack: {pack_id}  [{registry.provenance}]\n")
+    print(f"Pack: {canonical_id}  [{registry.provenance}]\n")
     print(manifest_file.read_text(encoding="utf-8"))
     return 0
 
 
 def cmd_apply(collection: str, *, dry_run: bool, as_json: bool) -> int:
-    """Resolve a logical collection. Phase 1 is DRY-RUN ONLY."""
-    pack_manifest = _load_pack_manifest()
-    if pack_manifest is None:
-        print("awpack apply needs an AitherOS checkout (lib/packs/manifest.py); "
-              "run it from the repo, or use the `adk pack apply` equivalent.",
-              file=sys.stderr)
-        return 2
-    if not dry_run:
-        # A missing required flag is a usage error (2), not a failed apply (1).
-        print("usage: awpack apply <collection> --dry-run  "
-              "(dry-run only in this phase)", file=sys.stderr)
-        return 2
-    return pack_manifest.apply_dry_run(collection, dry_run=True, as_json=as_json)
+    """Resolve a logical collection.
+
+    Dynamic execution of ``./lib/packs/manifest.py`` from the current working
+    directory is intentionally disabled to prevent CWD Python import hijacking.
+    """
+    detail = (
+        "awpack apply is not available in standalone mode "
+        "(dynamic CWD lib/packs/manifest.py loading is disabled); "
+        "use the installed `adk pack apply` CLI instead."
+    )
+    if as_json:
+        _emit(True, {"ok": False, "op": "apply", "collection": collection,
+                     "dry_run": bool(dry_run), "detail": detail})
+    else:
+        print(detail, file=sys.stderr)
+    return 2
 
 
 def _parse_version_req(req: str) -> tuple[str, str]:
@@ -515,6 +655,25 @@ def _refuse(as_json: bool, op: str, pack_id: str, dest: Path | None,
     return rc
 
 
+def _assert_no_symlinks(src_dir: Path) -> str | None:
+    """Fail-closed check rejecting any symlink at *src_dir* or anywhere inside it."""
+    if src_dir.is_symlink():
+        return f"pack source {src_dir} is a symlink; refusing to install"
+    for dirpath, dirnames, filenames in os.walk(src_dir, followlinks=False):
+        dp = Path(dirpath)
+        for name in dirnames:
+            cand = dp / name
+            if cand.is_symlink():
+                rel = cand.relative_to(src_dir)
+                return f"pack contains symlink directory {str(rel)!r}; refusing to install"
+        for name in filenames:
+            cand = dp / name
+            if cand.is_symlink():
+                rel = cand.relative_to(src_dir)
+                return f"pack contains symlink file {str(rel)!r}; refusing to install"
+    return None
+
+
 def cmd_install(registry: PackRegistry, pack_id: str,
                 dest: str | Path | None = None, as_json: bool = False,
                 replace: bool = False, allow_community: bool = False) -> int:
@@ -536,6 +695,7 @@ def cmd_install(registry: PackRegistry, pack_id: str,
     if not manifest:
         return _refuse(as_json, "install", pack_id, agents_dir,
                        f"pack not found: {pack_id!r}", 1)
+    pack_id = str(manifest.get("id") or resolve_pack_id(pack_id))
     if registry.provenance == "community" and not allow_community:
         return _refuse(as_json, "install", pack_id, agents_dir,
                        f"{pack_id!r} is a COMMUNITY pack: nobody at Aitherium built or "
@@ -559,7 +719,15 @@ def cmd_install(registry: PackRegistry, pack_id: str,
         return _refuse(as_json, "install", pack_id, agents_dir,
                        f"unmet dependencies: {', '.join(unmet)}", 1)
 
+    src_dir = Path(manifest["_dir"])
+    sym_err = _assert_no_symlinks(src_dir)
+    if sym_err:
+        return _refuse(as_json, "install", pack_id, agents_dir, sym_err, 1)
+
     install_dir = agents_dir / pack_id
+    if install_dir.is_symlink():
+        return _refuse(as_json, "install", pack_id, agents_dir,
+                       f"{install_dir} is a symlink; refusing to replace", 1)
     if install_dir.exists() and not replace:
         return _refuse(as_json, "install", pack_id, agents_dir,
                        f"already installed at {install_dir}; "
@@ -574,9 +742,10 @@ def cmd_install(registry: PackRegistry, pack_id: str,
     moved_old = False
     try:
         agents_dir.mkdir(parents=True, exist_ok=True)
-        if tmp_dir.exists():
-            shutil.rmtree(tmp_dir)
-        shutil.copytree(manifest["_dir"], tmp_dir)
+        if tmp_dir.exists() or tmp_dir.is_symlink():
+            _rmtree_writable(tmp_dir)
+        shutil.copytree(src_dir, tmp_dir)
+        _ensure_user_writable(tmp_dir)
         (tmp_dir / INSTALL_RECORD).unlink(missing_ok=True)  # never trust a shipped one
         content_sha = tree_sha256(tmp_dir)
         (tmp_dir / INSTALL_RECORD).write_text(json.dumps({
@@ -584,13 +753,13 @@ def cmd_install(registry: PackRegistry, pack_id: str,
             "provenance": registry.provenance, "source": f"shelf:{registry.shelf}",
             "sha256": content_sha}, indent=2, sort_keys=True), encoding="utf-8")
         if install_dir.exists():
-            if old_dir.exists():
-                shutil.rmtree(old_dir)
+            if old_dir.exists() or old_dir.is_symlink():
+                _rmtree_writable(old_dir)
             os.replace(install_dir, old_dir)
             moved_old = True
         os.replace(tmp_dir, install_dir)
     except (OSError, PermissionError) as e:
-        shutil.rmtree(tmp_dir, ignore_errors=True)
+        _rmtree_writable(tmp_dir, ignore_errors=True)
         if moved_old and not install_dir.exists():
             try:
                 os.replace(old_dir, install_dir)
@@ -602,7 +771,7 @@ def cmd_install(registry: PackRegistry, pack_id: str,
         return _refuse(as_json, "install", pack_id, agents_dir,
                        f"install failed: {e}", 1)
     if moved_old:
-        shutil.rmtree(old_dir, ignore_errors=True)
+        _rmtree_writable(old_dir, ignore_errors=True)
 
     install_cmd = manifest.get("install", "").strip()
     if as_json:
@@ -634,6 +803,7 @@ def cmd_remove(registry: PackRegistry, pack_id: str,
     wrong --dest never deletes someone's unrelated folder.
     """
     agents_dir = install_root(dest)
+    pack_id = resolve_pack_id(pack_id)
     if not pack_id or "/" in pack_id or "\\" in pack_id or pack_id in (".", ".."):
         return _refuse(as_json, "remove", pack_id, agents_dir,
                        f"invalid pack id: {pack_id!r}", 1)
@@ -652,10 +822,10 @@ def cmd_remove(registry: PackRegistry, pack_id: str,
                        f"{install_dir} declares id {installed.get('id')!r}; refusing", 1)
     trash = agents_dir / f".{pack_id}.removing"
     try:
-        if trash.exists():
-            shutil.rmtree(trash)
+        if trash.exists() or trash.is_symlink():
+            _rmtree_writable(trash)
         os.replace(install_dir, trash)
-        shutil.rmtree(trash)
+        _rmtree_writable(trash)
     except (OSError, PermissionError) as e:
         return _refuse(as_json, "remove", pack_id, agents_dir,
                        f"remove failed: {e}", 1)
@@ -681,6 +851,7 @@ def cmd_verify(registry: PackRegistry, pack_id: str,
     if not manifest:
         return _refuse(as_json, "verify", pack_id, agents_dir,
                        f"pack not found in shelf: {pack_id!r}", 1)
+    pack_id = str(manifest.get("id") or resolve_pack_id(pack_id))
 
     install_dir = agents_dir / pack_id
     manifest_file = install_dir / "pack.yaml"
@@ -825,7 +996,7 @@ def _self_test() -> int:
         reg_b.packs["bad_runtime"] = {**reg_b.packs["bad_runtime"], "runtime": ""}
         assert cmd_install(reg_b, "bad_runtime", dest=agents, replace=True) == 1
         assert (bogus / "keep.txt").is_file(), "replace deleted a non-pack dir"
-        shutil.rmtree(bogus)
+        _rmtree_writable(bogus)
 
         # DEST OVERRIDE: AWPACK_INSTALL_DIR steers the default, --dest beats it
         env_dir = tmp / "env-agents"
@@ -949,16 +1120,39 @@ def _self_test() -> int:
         if real_shelf.is_dir() and (real_shelf / "shelf.yaml").is_file():
             assert reg_real.provenance == "first-party", reg_real.provenance
 
+        # Read-only shelf (0555 dirs / 0444 files, e.g. immutable bootc /usr/share/awpack)
+        ro_shelf = tmp / "ro-shelf"
+        ro_pack = ro_shelf / "ro_pack"
+        (ro_pack / "nested").mkdir(parents=True)
+        (ro_pack / "pack.yaml").write_text(
+            "id: ro_pack\nversion: 1.0.0\nsummary: read-only shelf pack\nstatus: preview\n",
+            encoding="utf-8",
+        )
+        (ro_pack / "nested" / "README.md").write_text("# RO Pack\n", encoding="utf-8")
+        for p in sorted(ro_shelf.rglob("*"), reverse=True):
+            os.chmod(p, 0o555 if p.is_dir() else 0o444)
+        os.chmod(ro_shelf, 0o555)
+        reg_ro = PackRegistry(ro_shelf)
+        assert reg_ro.discover() == 1
+        ro_dest = tmp / "ro-dest"
+        assert cmd_install(reg_ro, "ro_pack", dest=ro_dest) == 0, \
+            "install from read-only shelf failed"
+        assert not (ro_dest / ".ro_pack.installing").exists(), \
+            "zombie .installing dir left behind"
+        assert cmd_verify(reg_ro, "ro_pack", dest=ro_dest) == 0
+        assert cmd_install(reg_ro, "ro_pack", dest=ro_dest, replace=True) == 0
+        assert cmd_remove(reg_ro, "ro_pack", dest=ro_dest) == 0
+
         print("self-test: all commands work, refusals fire correctly, "
-              "an empty shelf exits 2 rather than 0, and a community pack never "
-              "installs without --allow-community")
+              "an empty shelf exits 2 rather than 0, read-only shelves install "
+              "cleanly, and a community pack never installs without --allow-community")
         return 0
 
     except AssertionError as e:
         print(f"self-test assertion failed: {e}", file=sys.stderr)
         return 1
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        _rmtree_writable(tmp, ignore_errors=True)
 
 
 def resolve_shelf(env: dict | None = None, here: Path | None = None) -> Path:
@@ -1013,15 +1207,139 @@ def _parse(argv: list[str]) -> tuple[list[str], dict]:
     return pos, opts
 
 
+_PROBE_ADK_SNIPPET = (
+    "import importlib.machinery, importlib.util, pathlib, sys\n"
+    "blocked = {pathlib.Path.cwd().resolve()}\n"
+    "if len(sys.argv) > 1 and sys.argv[1]:\n"
+    "    try:\n"
+    "        blocked.add(pathlib.Path(sys.argv[1]).resolve())\n"
+    "    except OSError:\n"
+    "        pass\n"
+    "safe = []\n"
+    "for p in sys.path:\n"
+    "    if p in ('', '.'):\n"
+    "        continue\n"
+    "    try:\n"
+    "        if pathlib.Path(p).resolve() in blocked:\n"
+    "            continue\n"
+    "    except OSError:\n"
+    "        continue\n"
+    "    safe.append(p)\n"
+    "sys.path[:] = safe\n"
+    "spec = importlib.util.find_spec('adk')\n"
+    "if spec is None:\n"
+    "    sys.exit(1)\n"
+    "safe_locs = []\n"
+    "for loc in (spec.submodule_search_locations or []):\n"
+    "    try:\n"
+    "        lp = pathlib.Path(loc).resolve()\n"
+    "        if lp in blocked or lp.parent in blocked:\n"
+    "            continue\n"
+    "    except OSError:\n"
+    "        continue\n"
+    "    safe_locs.append(loc)\n"
+    "if not safe_locs:\n"
+    "    sys.exit(1)\n"
+    "sub = importlib.machinery.PathFinder.find_spec('pack_manager_cli', safe_locs)\n"
+    "sys.exit(0 if sub is not None else 1)\n"
+)
+
+_DISPATCH_ADK_SNIPPET = (
+    "import pathlib, runpy, sys\n"
+    "cwd = pathlib.Path.cwd().resolve()\n"
+    "safe = []\n"
+    "for p in sys.path:\n"
+    "    if p in ('', '.'):\n"
+    "        continue\n"
+    "    try:\n"
+    "        if pathlib.Path(p).resolve() == cwd:\n"
+    "            continue\n"
+    "    except OSError:\n"
+    "        continue\n"
+    "    safe.append(p)\n"
+    "sys.path[:] = safe\n"
+    "runpy.run_module('adk.pack_manager_cli', run_name='__main__', alter_sys=True)\n"
+)
+
+
+def _is_cwd_path_entry(entry: str, cwd_resolved: Path) -> bool:
+    if entry in ("", "."):
+        return True
+    try:
+        return Path(entry).resolve() == cwd_resolved
+    except OSError:
+        return False
+
+
+def _strip_cwd_from_pythonpath(pythonpath: str, caller_cwd: Path) -> str:
+    kept: list[str] = []
+    for entry in pythonpath.split(os.pathsep):
+        if _is_cwd_path_entry(entry, caller_cwd):
+            continue
+        kept.append(entry)
+    return os.pathsep.join(kept)
+
+
+def _safe_subprocess_env(caller_cwd: Path) -> dict[str, str]:
+    safe_env = {**os.environ, "PYTHONSAFEPATH": "1"}
+    raw_pp = safe_env.get("PYTHONPATH")
+    if raw_pp is not None:
+        cleaned = _strip_cwd_from_pythonpath(raw_pp, caller_cwd)
+        if cleaned:
+            safe_env["PYTHONPATH"] = cleaned
+        else:
+            safe_env.pop("PYTHONPATH", None)
+    return safe_env
+
+
+def _spec_is_in_cwd(spec, cwd_resolved: Path) -> bool:
+    if spec is None:
+        return False
+    origin = getattr(spec, "origin", None)
+    if origin and origin not in ("built-in", "frozen", "namespace"):
+        try:
+            origin_p = Path(origin).resolve()
+            if origin_p.parent == cwd_resolved or origin_p.parent.parent == cwd_resolved:
+                return True
+        except OSError:
+            return True
+    locs = getattr(spec, "submodule_search_locations", None) or ()
+    for loc in locs:
+        try:
+            loc_p = Path(loc).resolve()
+            if loc_p == cwd_resolved or loc_p.parent == cwd_resolved:
+                return True
+        except OSError:
+            return True
+    return False
+
+
+@contextlib.contextmanager
+def _without_cwd_sys_path():
+    cwd_resolved = Path.cwd().resolve()
+    saved = list(sys.path)
+    sys.path[:] = [p for p in saved if not _is_cwd_path_entry(p, cwd_resolved)]
+    try:
+        yield cwd_resolved
+    finally:
+        sys.path[:] = saved
+
+
 def _find_adk_pack_manager_python() -> str | None:
     """Locate a Python interpreter carrying ``adk.pack_manager_cli`` for repo/fleet verbs."""
+    import importlib.machinery
     import importlib.util
     import subprocess
 
+    caller_cwd = Path.cwd().resolve()
     try:
-        if importlib.util.find_spec("adk.pack_manager_cli") is not None:
-            return "__in_process__"
-    except (ImportError, ValueError):
+        with _without_cwd_sys_path() as cwd_resolved:
+            adk_spec = importlib.util.find_spec("adk")
+            if adk_spec is not None and not _spec_is_in_cwd(adk_spec, cwd_resolved):
+                locs = list(adk_spec.submodule_search_locations or [])
+                if locs and importlib.machinery.PathFinder.find_spec("pack_manager_cli", locs) is not None:
+                    return "__in_process__"
+    except (ImportError, ValueError, OSError):
         pass
 
     candidates: list[str] = []
@@ -1047,13 +1365,18 @@ def _find_adk_pack_manager_python() -> str | None:
         if found and found not in candidates:
             candidates.append(found)
 
+    safe_env = _safe_subprocess_env(caller_cwd)
+    probe_cwd = tempfile.gettempdir()
     for py in candidates:
         try:
             proc = subprocess.run(
-                [py, "-c", "import adk.pack_manager_cli"],
+                [py, "-c", _PROBE_ADK_SNIPPET, str(caller_cwd)],
+                cwd=probe_cwd,
+                env=safe_env,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 timeout=3,
+                check=False,
             )
             if proc.returncode == 0:
                 return py
@@ -1082,10 +1405,16 @@ def _dispatch_repo_verb(argv: list[str]) -> int:
 
     runner = _find_adk_pack_manager_python()
     if runner == "__in_process__":
-        from adk.pack_manager_cli import main as pm_main
+        with _without_cwd_sys_path():
+            from adk.pack_manager_cli import main as pm_main
         return int(pm_main(argv, prog="awpack"))
     if runner:
-        proc = subprocess.run([runner, "-m", "adk.pack_manager_cli", *argv])
+        safe_env = _safe_subprocess_env(Path.cwd().resolve())
+        proc = subprocess.run(
+            [runner, "-c", _DISPATCH_ADK_SNIPPET, *argv],
+            env=safe_env,
+            check=False,
+        )
         return int(proc.returncode)
     print("awpack: repo/fleet package management requires awdk (adk.pack_manager_cli)", file=sys.stderr)
     return 1
@@ -1136,7 +1465,7 @@ def main(argv: list[str] | None = None, shelf: Path | None = None) -> int:
         print(f"usage: awpack {cmd} <pack-id>", file=sys.stderr)
         return 1
     if cmd == "show":
-        return cmd_show(registry, rest[0])
+        return cmd_show(registry, rest[0], as_json=as_json)
     if cmd == "install":
         return cmd_install(registry, rest[0], dest=dest, as_json=as_json,
                            replace=opts["replace"],

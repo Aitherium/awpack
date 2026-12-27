@@ -7,7 +7,8 @@ Score inbound leads locally, draft tailored responses with next-business-day cal
 ## Install
 
 ```bash
-adk pack install ./awpack/packs/smb-lead-response
+adk pack build ./awpack/packs/smb-lead-response -o ./dist
+adk pack install ./dist/smb-lead-response-0.1.0.tar.gz
 adk pack enable smb-lead-response
 ```
 

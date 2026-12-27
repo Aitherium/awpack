@@ -6,7 +6,8 @@ Interact with [openAW](https://www.openaw.org) public and private projects, chan
 
 ```bash
 pip install awdk httpx
-adk pack install ./awpack/packs/openaw
+adk pack build ./awpack/packs/openaw -o ./dist
+adk pack install ./dist/openaw-0.3.1.tar.gz
 adk pack enable openaw
 ```
 

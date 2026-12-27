@@ -427,9 +427,15 @@ def test_proton_pass_mirror_sync_returns_redacted_summary(
             })
         ]
 
-    import adk.sync.targets as targets_mod
+    import sys
+    import types
 
-    monkeypatch.setattr(targets_mod, "sync_targets", _fake_sync_targets)
+    fake_sync_pkg = types.ModuleType("adk.sync")
+    fake_targets_mod = types.ModuleType("adk.sync.targets")
+    fake_targets_mod.sync_targets = _fake_sync_targets  # type: ignore[attr-defined]
+    fake_sync_pkg.targets = fake_targets_mod  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "adk.sync", fake_sync_pkg)
+    monkeypatch.setitem(sys.modules, "adk.sync.targets", fake_targets_mod)
     raw = tools.proton_pass_mirror_sync()
     out = json.loads(raw)
 
@@ -586,6 +592,7 @@ def test_proton_escrow_status_runs_rke004_and_sk004_non_destructively(
             return _cp(cmd, 0, "OK: 1 signing key(s) checked, all recoverable\n")
         raise AssertionError(f"unexpected cmd: {cmd}")
 
+    monkeypatch.setattr(tools, "_find_repo_tool", lambda rel: Path("/mock/repo") / rel)
     monkeypatch.setattr(tools, "_run_subprocess", _fake_run)
     out = json.loads(tools.proton_escrow_status(include_signing_keys=True))
     assert out["ok"] is True

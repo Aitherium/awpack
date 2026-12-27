@@ -200,15 +200,26 @@ def judge(packs_dir: Path, runtime_src: Optional[Path] = None) -> tuple:
                 f"up as a decision")
         tools = data.get("tools") or []
         if tools and runtime_src is not None:
-            roots = [d, runtime_src]
-            addon = addon_src_root(packs_dir, str(data.get("id") or d.name))
-            if addon is not None:
-                roots.append(addon)
-            for t in unbound_tools([str(x) for x in tools], *roots):
-                findings.append(
-                    f"AWP005 {d.name}: declares tool {t!r}, which neither the pack "
-                    f"nor the runtime ({runtime_src}) defines — a promise that binds "
-                    f"to nothing")
+            pack_id_str = str(data.get("id") or d.name)
+            addon = addon_src_root(packs_dir, pack_id_str)
+            monorepo_present = (packs_dir.resolve().parents[1] / "AitherOS").is_dir()
+            is_external_addon = (
+                str(data.get("tools_defined_in") or "").strip() == "external_addon"
+            )
+            if addon is None and not monorepo_present and is_external_addon:
+                print(
+                    f"check_packs: note: AWP005 deferred for {d.name} "
+                    f"(external_addon source not present in standalone checkout)"
+                )
+            else:
+                roots = [d, runtime_src]
+                if addon is not None:
+                    roots.append(addon)
+                for t in unbound_tools([str(x) for x in tools], *roots):
+                    findings.append(
+                        f"AWP005 {d.name}: declares tool {t!r}, which neither the pack "
+                        f"nor the runtime ({runtime_src}) defines — a promise that binds "
+                        f"to nothing")
         if data.get("id") and data["id"] != d.name:
             findings.append(
                 f"AWP002 {d.name}: declares id {data['id']!r}, which is how it "

@@ -50,7 +50,7 @@ steps:
     action: tool_call
     tool: microsec_playbook_bootstrap_soc
     requires_approval: false
-    guard: "prod targets (garg-jason) have approval_required: true and are never mutated autonomously"
+    guard: "prod targets (prod-host / AITHER_PROD_TARGET) have approval_required: true and are never mutated autonomously"
     description: Idempotently verify/configure :8240 sweep lane, awrise 3h HTTP wake, awpatch pack enablement, awseal key readiness, and ShadowBroker sync.
   - name: verify_adversarial_e2e
     action: tool_call
@@ -68,6 +68,6 @@ gates:
   - "In-binary FIPS-180-4 SHA-256 matches Python hashlib across both ELF and WASM32"
   - "Canonical awseal verify /etc/aither/microsec-rules exits 0 with empty diff (no unsealed files inside sealed dir)"
   - "1-byte content or Ed25519 signature mutation fails closed"
-  - "Prod targets (garg-jason) refuse autonomous mutation without explicit Decision Card approval"
-  - "Primary DGX Spark lanes (:8124/:8125) and live Tier-2 completion latency are verified without false-green masking"
+  - "Prod targets (prod-host / AITHER_PROD_TARGET) refuse autonomous mutation without explicit Decision Card approval"
+  - "Configured primary remote inference lanes and live Tier-2 completion latency are verified without false-green masking"
   - "Public Hugging Face upload refuses execution without explicit B2 Decision Card approval"
