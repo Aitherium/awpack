@@ -145,23 +145,38 @@ def addon_src_root(packs_dir: Path, pack_id: str) -> Optional[Path]:
 
 
 _SOURCE_CACHE: dict = {}
+_DEF_RE = re.compile(r"^\s*(?:async\s+)?def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(", re.MULTILINE)
 
 
 def _source_text(root: Path) -> str:
     key = str(root.resolve())
-    if key not in _SOURCE_CACHE:
-        _SOURCE_CACHE[key] = "\n".join(
-            p.read_text(encoding="utf-8", errors="replace")
-            for p in sorted(root.rglob("*.py")))
-    return _SOURCE_CACHE[key]
+    cached = _SOURCE_CACHE.get(key)
+    if cached is not None:
+        return cached[0]
+    text = "\n".join(
+        p.read_text(encoding="utf-8", errors="replace")
+        for p in sorted(root.rglob("*.py")))
+    defs = frozenset(_DEF_RE.findall(text))
+    _SOURCE_CACHE[key] = (text, defs)
+    return text
+
+
+def _defined_funcs(root: Path) -> frozenset:
+    key = str(root.resolve())
+    cached = _SOURCE_CACHE.get(key)
+    if cached is None:
+        _source_text(root)
+        cached = _SOURCE_CACHE[key]
+    return cached[1]
 
 
 def unbound_tools(tools: list, *roots: Path) -> list:
     """Declared tool names no `def <name>(` under any of `roots` defines."""
-    text = "\n".join(_source_text(r) for r in roots if r.is_dir())
-    return [t for t in tools
-            if not re.search(r"^\s*(?:async\s+)?def\s+" + re.escape(str(t)) + r"\s*\(",
-                             text, re.MULTILINE)]
+    defined: set[str] = set()
+    for r in roots:
+        if r.is_dir():
+            defined.update(_defined_funcs(r))
+    return [t for t in tools if str(t) not in defined]
 
 
 def judge(packs_dir: Path, runtime_src: Optional[Path] = None) -> tuple:
@@ -372,8 +387,12 @@ def self_test() -> int:
 def main() -> int:
     if "--self-test" in sys.argv:
         return self_test()
-    root = Path(__file__).resolve().parents[1]
-    packs = root / "packs"
+    pos = [a for a in sys.argv[1:] if not a.startswith("-")]
+    if pos:
+        packs = Path(pos[0]).expanduser().resolve()
+    else:
+        root = Path(__file__).resolve().parents[1]
+        packs = root / "packs"
     if not packs.is_dir():
         print(f"check_packs: {packs} is not a directory — cannot judge",
               file=sys.stderr)

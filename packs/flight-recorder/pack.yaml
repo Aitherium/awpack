@@ -1,5 +1,16 @@
+schema: aither.pack/v2
+kind: toolpack
 id: flight-recorder
+name: Aither Flight Recorder
 version: 0.1.0
+description: >-
+  First-party Apache-2.0 awpack ToolPack wrapping awblackbox (Zero-Video
+  Perception Flight Recorder & Shadow-Replay Self-Tuner): inspect live KPIs
+  and passive anomalies, freeze zero-pixel/zero-audio incident clips with
+  canonical SHA-256 + Ed25519 flight receipts, shadow-replay candidate config
+  patches with hard zero-regression gates, diagnose root causes or emit
+  code-level pytest reproducers, verify signed receipts fail-closed, and roll
+  back live 180-second canary configurations atomically.
 summary: >-
   First-party Apache-2.0 Zero-Video Perception Flight Recorder & Shadow-Replay
   Self-Tuner tool pack wrapping awblackbox: live KPI diagnostics, zero-PII

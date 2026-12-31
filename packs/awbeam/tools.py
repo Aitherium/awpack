@@ -21,10 +21,22 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 _NVENC_CODEC_BITS = 0x000200 | 0x010000 | 0x020000  # HEVC-10bit, AV1, AV1-10bit
-_HOST_VRAM_STATE_PATHS = (
-    Path("/var/mnt/c/AitherOS-Data/Library/Data/compute/host_vram/state.json"),
-    Path(r"C:\AitherOS-Data\Library\Data\compute\host_vram\state.json"),
-)
+
+
+def _default_host() -> str:
+    return (os.environ.get("AWBEAM_HOST") or "127.0.0.1").strip() or "127.0.0.1"
+
+
+def _host_vram_state_candidates() -> tuple[Path, ...]:
+    cands: list[Path] = []
+    explicit = (os.environ.get("AWBEAM_VRAM_STATE_PATH") or "").strip()
+    if explicit:
+        cands.append(Path(explicit).expanduser())
+    data_dir = (os.environ.get("AITHER_DATA_DIR") or "").strip()
+    if data_dir:
+        cands.append(Path(data_dir).expanduser() / "compute" / "host_vram" / "state.json")
+    cands.append(Path.home() / ".aither" / "compute" / "host_vram" / "state.json")
+    return tuple(cands)
 
 
 def _http_get(url: str, timeout: float = 2.0) -> Optional[str]:
@@ -91,7 +103,7 @@ def parse_sunshine_serverinfo(xml_text: Optional[str]) -> Optional[Dict[str, Any
 
 
 def _read_host_vram_remote_guard() -> Optional[Dict[str, Any]]:
-    for p in _HOST_VRAM_STATE_PATHS:
+    for p in _host_vram_state_candidates():
         try:
             if p.is_file():
                 doc = json.loads(p.read_text(encoding="utf-8"))
@@ -173,9 +185,9 @@ def awbeam_hosts() -> Dict[str, Any]:
     return {"ok": True, "count": len(results), "hosts": results}
 
 
-def awbeam_host_health(host: str = "100.64.0.8") -> Dict[str, Any]:
+def awbeam_host_health(host: str = "") -> Dict[str, Any]:
     """Inspect a target host's Sunshine NVENC readiness, rescue lane (:9449), and local GPU TDR guard state."""
-    target = str(host or "100.64.0.8").strip()
+    target = str(host or _default_host()).strip()
     sunshine = parse_sunshine_serverinfo(_http_get(f"http://{target}:47989/serverinfo", timeout=2.0))
     rescue_raw = _http_get(f"http://{target}:9449/api/status", timeout=1.5)
     rescue_status = None
@@ -215,9 +227,9 @@ def awbeam_host_health(host: str = "100.64.0.8") -> Dict[str, Any]:
 def awbeam_canary_nvenc(timeout_s: int = 6) -> Dict[str, Any]:
     """Run a bounded 3-frame h264_nvenc canary on the local host (or Windows host from WSL2)."""
     timeout_val = max(2, min(int(timeout_s or 6), 20))
-    win_ps = Path("/var/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe")
+    win_ps = shutil.which("powershell.exe") if os.name != "nt" else None
     t0 = time.monotonic()
-    if win_ps.is_file() and os.name != "nt":
+    if win_ps and os.name != "nt":
         ps_cmd = (
             "$ff=(Get-Command ffmpeg -ErrorAction SilentlyContinue).Source; "
             "if(-not $ff){'MISSING'; exit 2}; "
@@ -229,7 +241,7 @@ def awbeam_canary_nvenc(timeout_s: int = 6) -> Dict[str, Any]:
         )
         try:
             p = subprocess.run(
-                [str(win_ps), "-NoProfile", "-Command", ps_cmd],
+                [win_ps, "-NoProfile", "-Command", ps_cmd],
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,
@@ -266,12 +278,13 @@ def awbeam_canary_nvenc(timeout_s: int = 6) -> Dict[str, Any]:
         return {"ok": False, "target": "local", "elapsed_ms": int((time.monotonic() - t0) * 1000), "detail": f"timeout>{timeout_val}s"}
 
 
-def awbeam_connect_info(host: str = "100.64.0.8", app: str = "Desktop") -> Dict[str, Any]:
+def awbeam_connect_info(host: str = "", app: str = "Desktop") -> Dict[str, Any]:
     """Recommend the best live transport (Sunshine NVENC vs :9449 browser rescue) and connect command."""
     health = awbeam_host_health(host)
     target = health["host"]
     chosen_app = str(app or "Desktop").strip() or "Desktop"
     sunshine = health.get("sunshine") or {}
+    ssh_user = (os.environ.get("AWBEAM_SSH_USER") or os.environ.get("USER") or "user").strip()
     if health["verdict"] == "healthy":
         transport = "sunshine_nvenc"
         command = f"awnix-remote connect {target} --app {chosen_app}"
@@ -283,7 +296,7 @@ def awbeam_connect_info(host: str = "100.64.0.8", app: str = "Desktop") -> Dict[
         command = f"awnix-remote connect {target} --app {chosen_app}"
     else:
         transport = "unreachable"
-        command = f"ssh wzns@{target}"
+        command = f"ssh {ssh_user}@{target}"
     return {
         "ok": transport in ("sunshine_nvenc", "browser_rescue"),
         "host": target,
@@ -298,7 +311,7 @@ def awbeam_connect_info(host: str = "100.64.0.8", app: str = "Desktop") -> Dict[
 
 def awbeam_assist_session(
     action: str = "status",
-    host: str = "100.64.0.3",
+    host: str = "",
     mode: str = "view",
     ttl_minutes: int = 15,
     issue: str = "",
@@ -306,7 +319,7 @@ def awbeam_assist_session(
 ) -> Dict[str, Any]:
     """Inspect, request, or revoke a TTL-scoped support-assist session on an awbeam/awnix-remote host (:9449)."""
     act = str(action or "status").strip().lower()
-    target = str(host or "100.64.0.3").strip()
+    target = str(host or _default_host()).strip()
     base = f"http://{target}:9449"
     if act == "status":
         raw = _http_get(f"{base}/api/status", timeout=2.0)
@@ -335,13 +348,13 @@ def awbeam_assist_session(
 
 
 def awbeam_recover_host(
-    host: str = "100.64.0.8",
+    host: str = "",
     action: str = "check",
     confirm_b2: bool = False,
 ) -> Dict[str, Any]:
     """Diagnose or safely recover a wedged awbeam/Sunshine host (destructive actions fail closed without confirm_b2)."""
     act = str(action or "check").strip().lower()
-    target = str(host or "100.64.0.8").strip()
+    target = str(host or _default_host()).strip()
     if act == "check":
         return {"ok": True, "action": "check", "health": awbeam_host_health(target)}
     if act == "quit_stuck":

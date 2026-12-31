@@ -64,15 +64,25 @@ INSTALL_RECORD = ".awpack-install.json"
 
 
 def tree_sha256(root: Path) -> str:
-    """sha256 over every file under *root* (sorted relative paths + bytes).
+    """sha256 over every regular file under *root* (sorted POSIX paths + bytes).
 
-    The install record itself is excluded, so the hash names the pack content.
+    Only the root install record is excluded, so the hash names the pack content
+    and symlinks are never dereferenced.
     """
     import hashlib
     h = hashlib.sha256()
-    files = sorted(p for p in root.rglob("*") if p.is_file() and p.name != INSTALL_RECORD)
-    for f in files:
-        rel = f.relative_to(root).as_posix()
+    root_record = root / INSTALL_RECORD
+    entries: list[tuple[str, Path]] = []
+    for dirpath, _dirnames, filenames in os.walk(root, followlinks=False):
+        dp = Path(dirpath)
+        for fname in filenames:
+            p = dp / fname
+            if p.is_symlink() or p == root_record:
+                continue
+            if p.is_file():
+                entries.append((p.relative_to(root).as_posix(), p))
+    entries.sort(key=lambda item: item[0])
+    for rel, f in entries:
         h.update(rel.encode("utf-8") + b"\x00")
         h.update(f.read_bytes())
         h.update(b"\x00")
@@ -808,6 +818,9 @@ def cmd_remove(registry: PackRegistry, pack_id: str,
         return _refuse(as_json, "remove", pack_id, agents_dir,
                        f"invalid pack id: {pack_id!r}", 1)
     install_dir = agents_dir / pack_id
+    if install_dir.is_symlink():
+        return _refuse(as_json, "remove", pack_id, agents_dir,
+                       f"{install_dir} is a symlink; refusing to remove", 1)
     manifest_file = install_dir / "pack.yaml"
     if not install_dir.exists():
         return _refuse(as_json, "remove", pack_id, agents_dir,
@@ -854,10 +867,18 @@ def cmd_verify(registry: PackRegistry, pack_id: str,
     pack_id = str(manifest.get("id") or resolve_pack_id(pack_id))
 
     install_dir = agents_dir / pack_id
+    if install_dir.is_symlink():
+        return _refuse(as_json, "verify", pack_id, agents_dir,
+                       f"{install_dir} is a symlink; refusing to verify", 1)
     manifest_file = install_dir / "pack.yaml"
     if not manifest_file.exists():
         return _refuse(as_json, "verify", pack_id, agents_dir,
                        f"pack {pack_id!r} not installed (expected at {manifest_file})", 1)
+
+    sym_err = _assert_no_symlinks(install_dir)
+    if sym_err:
+        return _refuse(as_json, "verify", pack_id, agents_dir,
+                       sym_err.replace("refusing to install", "refusing to verify"), 1)
 
     try:
         installed = _load_manifest(manifest_file.read_text(encoding="utf-8"))
@@ -1420,6 +1441,44 @@ def _dispatch_repo_verb(argv: list[str]) -> int:
     return 1
 
 
+_REPO_LIST_FLAGS = ("--config", "--state-dir", "--kind", "--channel")
+
+
+def _wants_repo_dispatch(argv: list[str]) -> bool:
+    verb = _first_verb(argv)
+    if verb in REPO_VERBS:
+        return True
+    if verb == "list":
+        for a in argv:
+            if a in _REPO_LIST_FLAGS or any(a.startswith(f + "=") for f in _REPO_LIST_FLAGS):
+                return True
+    return False
+
+
+def _print_help() -> None:
+    print(
+        "usage: awpack <command> [args] [options]\n\n"
+        "Shelf commands:\n"
+        "  list                      List packs on the shelf\n"
+        "  search <query>            Search packs by id, summary, or tools\n"
+        "  show <pack-id>            Show one pack's manifest\n"
+        "  install <pack-id>         Install a pack into <dest>/<id>\n"
+        "  verify <pack-id>          Verify an installed pack and its content hash\n"
+        "  remove <pack-id>          Remove an installed pack\n"
+        "  apply <collection>        Standalone notice (use `adk pack apply`)\n\n"
+        "Repo / fleet commands (delegated to awdk `adk.pack_manager_cli` when installed):\n"
+        f"  {', '.join(REPO_VERBS)}\n\n"
+        "Options:\n"
+        "  -h, --help                Show this help message and exit\n"
+        "  --dest DIR                Install/verify/remove root (default: ~/.aither/agents)\n"
+        "  --json                    Emit a single JSON result object on stdout\n"
+        "  --replace                 Replace an already-installed pack atomically\n"
+        "  --allow-community         Allow installing from a community shelf\n"
+        "  --list-verbs              Print supported verbs\n"
+        "  --self-test               Run built-in CLI self-test"
+    )
+
+
 def main(argv: list[str] | None = None, shelf: Path | None = None) -> int:
     """Main entry point."""
     argv = sys.argv[1:] if argv is None else argv
@@ -1432,8 +1491,18 @@ def main(argv: list[str] | None = None, shelf: Path | None = None) -> int:
             for verb in REPO_VERBS:
                 print(verb)
         return 0
-    if _first_verb(argv) in REPO_VERBS:
+    if _wants_repo_dispatch(argv):
         return _dispatch_repo_verb(argv)
+    if not argv or argv[0] in ("-h", "--help"):
+        if argv and argv[0] in ("-h", "--help"):
+            _print_help()
+            return 0
+        print("usage: awpack {list,search,show,install,verify,remove} [id] "
+              "[--dest DIR] [--json]", file=sys.stderr)
+        return 1
+    if "-h" in argv or "--help" in argv:
+        _print_help()
+        return 0
     try:
         pos, opts = _parse(argv)
     except ValueError as e:

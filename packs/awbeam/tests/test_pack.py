@@ -44,12 +44,12 @@ def test_register_exposes_all_six_tools():
 def test_parse_sunshine_xml_nvenc_vs_software():
     tools = _load("awbeam_tools_test", "tools.py")
     nvenc = tools.parse_sunshine_serverinfo(
-        '<root status_code="200"><hostname>DESKTOP-EG38V5F</hostname>'
+        '<root status_code="200"><hostname>WORKSTATION-01</hostname>'
         '<ServerCodecModeSupport>852225</ServerCodecModeSupport>'
         '<currentgame>0</currentgame><state>SUNSHINE_SERVER_FREE</state></root>'
     )
     sw = tools.parse_sunshine_serverinfo(
-        '<root status_code="200"><hostname>DESKTOP-EG38V5F</hostname>'
+        '<root status_code="200"><hostname>WORKSTATION-01</hostname>'
         '<ServerCodecModeSupport>786689</ServerCodecModeSupport>'
         '<currentgame>881448767</currentgame><state>SUNSHINE_SERVER_BUSY</state></root>'
     )
@@ -59,7 +59,7 @@ def test_parse_sunshine_xml_nvenc_vs_software():
 
 def test_destructive_actions_fail_closed_without_confirmation():
     tools = _load("awbeam_tools_gate", "tools.py")
-    r1 = tools.awbeam_assist_session(action="request", host="100.64.0.3", mode="control", confirm_control=False)
+    r1 = tools.awbeam_assist_session(action="request", host="192.0.2.3", mode="control", confirm_control=False)
     assert r1["ok"] is False and r1["blocked"] == "approval_required"
-    r2 = tools.awbeam_recover_host(host="100.64.0.8", action="reboot_host", confirm_b2=False)
+    r2 = tools.awbeam_recover_host(host="192.0.2.8", action="reboot_host", confirm_b2=False)
     assert r2["ok"] is False and r2["blocked"] == "approval_required"

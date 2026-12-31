@@ -29,7 +29,7 @@ install: |
   adk pack enable awbeam
   #
   # Connect over AitherMesh (1280-MTU safe) or open :9449 CPU rescue viewer:
-  awnix-remote connect 100.64.0.8 --app Desktop
+  awnix-remote connect <mesh-host-ip> --app Desktop
 needs: []
 extras: []
 tools:
@@ -40,7 +40,7 @@ tools:
   - awbeam_assist_session
   - awbeam_recover_host
 status: published
-licence: Apache-2.0 (pack glue); GPL-3.0 (optional standalone awcast/Sunshine & awbeam/Moonlight binaries)
+licence: Apache-2.0
 reason: >-
   Decoupled Apache-2.0 control-plane pack adding RTX NVENC canaries, :9449 CPU
   rescue routing, TTL-scoped support-assist, and optional orchestration of
