@@ -1,13 +1,5 @@
-schema: aither.pack/v2
-kind: toolpack
 id: awpatch
-name: Aither awpatch Security Patch Pack
 version: 0.1.0
-description: >-
-  Signed security-patch operations for awdk agents: fail-closed awseal Ed25519
-  verification and RED->PATCH->GREEN proof receipt checks, live :8240
-  AitherThreatFeed deployment status, approval-gated apply with atomic rollback
-  snapshots, one-command rollback, and distributable .awpack export.
 summary: >-
   Signed security-patch operations for awdk agents: fail-closed awseal Ed25519
   verification and RED->PATCH->GREEN proof receipt checks, live :8240

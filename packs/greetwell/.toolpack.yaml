@@ -1,0 +1,13 @@
+id: greetwell
+name: Greetwell Sovereign Support Desk Pack
+version: 0.1.0
+description: >-
+  Run Greetwell (Apache-2.0 OccupySaaS Intercom-compatible customer support
+  inbox, website chat widget, tickets, and help center) with ZeroAuthy OIDC SSO
+  and 7 stdlib-only Decision-Card-gated support desk tools.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [support, intercom, greetwell, inbox, help-center, occupysaas, oidc, zeroauthy, decision-card]
+tool_modules: []
+entitlements: []

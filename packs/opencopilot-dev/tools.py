@@ -37,7 +37,9 @@ BUILTIN_PRESETS: dict[str, dict[str, Any]] = {
         "allow_cloud_egress": False,
         "platform_max_task_usd": 0.0,
         "tier1_provider": "local-awzeal",
-        "description": "100% local sovereign AitherZeal-35B / AitherApex fleet, zero cloud egress.",
+        "description": (
+            "100% local sovereign AitherZeal-35B / Bonsai-2.5-27B fleet, zero cloud egress."
+        ),
     },
     "balanced": {
         "id": "balanced",
@@ -68,15 +70,54 @@ BYOK_ENV_VARS: dict[str, tuple[str, ...]] = {
 }
 
 
+def _resolve_ca_bundle() -> str | None:
+    """Return the first existing internal CA bundle path, or None to use system trust."""
+    candidates: list[str] = []
+    for env_key in ("AITHER_CA_BUNDLE", "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE"):
+        val = (os.environ.get(env_key) or "").strip()
+        if val:
+            candidates.append(val)
+    lib_dir = (os.environ.get("AITHER_LIBRARY") or "").strip()
+    if lib_dir:
+        candidates.extend(
+            [
+                os.path.join(lib_dir, "Data", "tls", "combined-ca-bundle.pem"),
+                os.path.join(lib_dir, "Data", "tls", "ca-chain.pem"),
+            ]
+        )
+    candidates.extend(
+        [
+            "/app/AitherOS/Library/Data/tls/combined-ca-bundle.pem",
+            "/app/AitherOS/Library/Data/tls/ca-chain.pem",
+            "/var/mnt/e/AitherOS-Data/Library/Data/tls/combined-ca-bundle.pem",
+            "/var/mnt/c/AitherOS-Data/Library/Data/tls/combined-ca-bundle.pem",
+            "/mnt/c/AitherOS-Data/Library/Data/tls/ca-chain.pem",
+        ]
+    )
+    for cand in candidates:
+        try:
+            if cand and Path(cand).is_file():
+                return cand
+        except OSError:
+            continue
+    return None
+
+
+def _ssl_context(url: str) -> ssl.SSLContext | None:
+    """Build a strictly verifying TLS context trusting the internal CA when present."""
+    if not url.lower().startswith("https://"):
+        return None
+    ca_file = _resolve_ca_bundle()
+    if ca_file:
+        return ssl.create_default_context(cafile=ca_file)
+    return ssl.create_default_context()
+
+
 def _probe_json(url: str, timeout: float = 4.0) -> dict[str, Any]:
     parsed = urllib.parse.urlparse(url)
-    host = (parsed.hostname or "").lower()
-    ctx = None
-    if url.lower().startswith("https://"):
-        ctx = ssl.create_default_context()
-        if host in ("127.0.0.1", "localhost", "::1"):
-            ctx.check_hostname = False
-            ctx.verify_mode = ssl.CERT_NONE
+    if parsed.scheme.lower() not in ("http", "https"):
+        return {"ok": False, "status": 0, "error": f"unsupported scheme: {parsed.scheme}"}
+    ctx = _ssl_context(url)
     req = urllib.request.Request(
         url,
         headers={"Accept": "application/json", "User-Agent": USER_AGENT},
@@ -129,11 +170,9 @@ def opencopilot_doctor(
         },
         "byok_providers_configured": byok["configured_providers"],
         "quickstart_commands": [
-            "pip install awdk openaw-copilot",
-            "uv tool install awsh-tui  # or: npm i -g @aitherium/awsh (do NOT run pip install awsh)",
+            "pip install aither-adk openaw-copilot",
             "adk quickstart --cloud",
-            "adk pack install opencopilot-dev && adk pack enable opencopilot-dev",
-            "adk harness ensure && awsh",
+            "adk harness up && awsh",
         ],
     }
 
@@ -205,7 +244,7 @@ def opencopilot_mcp_config(
         "cli_setup": [
             "adk quickstart --cloud",
             "adk mcp sync-routed",
-            "adk pack install opencopilot-dev && adk pack enable opencopilot-dev",
+            "adk pack enable opencopilot-dev",
         ],
     }
 

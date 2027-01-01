@@ -1,0 +1,13 @@
+id: datawell
+name: DataWell Sovereign Lakehouse Pack
+version: 0.1.0
+description: >-
+  Run DataWell (Apache-2.0 OccupySaaS Databricks-compatible lakehouse, Unity
+  Catalog, SQL Warehouse, notebooks, jobs, and MLflow) with ZeroAuthy OIDC SSO
+  and 7 stdlib-only fail-closed lakehouse tools.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [lakehouse, databricks, datawell, unity-catalog, sql, mlflow, occupysaas, oidc, zeroauthy, decision-card]
+tool_modules: []
+entitlements: []

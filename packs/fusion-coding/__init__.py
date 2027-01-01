@@ -1,3 +1,4 @@
+# ruff: noqa: N999
 """Fusion Coding tool pack registration."""
 
 from __future__ import annotations
@@ -43,7 +44,7 @@ TOOLS = [
 
 
 def register(registry) -> int:
-    """Register all four fusion_coding_* tools on `registry`."""
+    """Register all seven fusion_coding_* tools on `registry`."""
     count = 0
     for fn in TOOLS:
         try:

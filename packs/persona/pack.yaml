@@ -1,30 +1,35 @@
+schema: aither.pack/v2
+kind: toolpack
 id: persona
+name: Persona — Desktop VRM Avatar & Fairies Bridge
 version: 0.1.0
+description: >-
+  Control a local AitherOS Desk / Persona VRM avatar and fairy companions over
+  the loopback HTTP bridge (:47931): inspect liveness & stage status, trigger
+  animations, switch roster characters, update voice/speaking state, stream
+  audio levels, and toggle microphone/output mute indicators.
 summary: >-
-  Desktop avatar bridge for Persona. Control a VRM avatar's state, animation,
-  voice, and audio via HTTP loopback — host-run only.
-runtime: awdk>=3.7.0
+  Desktop avatar & fairies bridge for AitherOS Desk / Persona. Control a VRM
+  avatar's state, animation, character roster, voice state, and audio levels
+  via HTTP loopback (:47931) — host-run only.
+runtime: awdk>=3.8.0
 install: |
-  # Download Persona from https://github.com/xikhar/persona
-  # Extract and run it locally on your desktop.
-  # Then enable persona support in adk:
-  pip install "awdk"
-  ADK_PERSONA=1 adk <your-command>
-
-  # Or set the env var for all adk sessions:
-  #   Windows: setx ADK_PERSONA 1
-  #   Linux:   export ADK_PERSONA=1 >> ~/.bashrc
+  # Validate, build, install, and enable this toolpack locally:
+  adk pack validate ./awpack/packs/persona
+  adk pack build ./awpack/packs/persona -o ./dist
+  adk pack install ./dist/persona-0.1.0.tar.gz
+  adk pack enable persona
 needs: []
 extras: []
 tools:
-  - persona_status      # Liveness check: is persona responding?
-  - persona_animate     # Trigger an animation (IDLE, GREETING, TALK, HAPPY, etc.)
-  - persona_set_character  # Switch to a different character
-  - persona_speak_state # Set the avatar's activity/speaking state
-  - persona_audio_level # Set the microphone or output audio level
-  - persona_mute_microphone  # Mute/unmute the microphone
-  - persona_mute_output # Mute/unmute the avatar's voice output
-status: preview
+  - persona_status
+  - persona_animate
+  - persona_set_character
+  - persona_speak_state
+  - persona_audio_level
+  - persona_mute_microphone
+  - persona_mute_output
+status: published
 licence: proprietary
 reason: Third-party desktop app companion; Persona (avatar) is xikhar's MIT project
 tier: free

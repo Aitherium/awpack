@@ -1,0 +1,14 @@
+id: sophidora
+name: Sophidora Sovereign Wiki Pack
+version: 0.1.0
+description: >-
+  Run Sophidora (Apache-2.0 OccupySaaS Confluence-compatible team wiki on Go +
+  PostgreSQL 18) with ZeroAuthy OIDC SSO, AitherStrata S3 attachments, plus
+  stdlib-only page listing/drafting, space listing, article search/read,
+  Decision-Card-gated article creation/updates, and Podman Quadlet rendering.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [wiki, confluence, sophidora, knowledge-base, occupysaas, oidc, zeroauthy, quadlet, decision-card]
+tool_modules: []
+entitlements: []

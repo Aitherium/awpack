@@ -7,8 +7,7 @@ Reads sibling SMB Field Kit SQLite databases locally (read-only) to produce a ze
 ## Install
 
 ```bash
-adk pack build ./awpack/packs/smb-ops-desk -o ./dist
-adk pack install ./dist/smb-ops-desk-0.1.0.tar.gz
+adk pack install ./awpack/packs/smb-ops-desk
 adk pack enable smb-ops-desk
 ```
 

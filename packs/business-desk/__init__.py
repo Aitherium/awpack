@@ -7,7 +7,7 @@ or ``OpenCopilot`` session can drive the full Business Desk experience:
 
     business_desk_status         privacy posture, AitherCore model, .WORKFORCE & savings
     business_desk_configure      company name, privacy mode, hosting platform & departments
-    business_desk_select_model   hardware-adaptive AitherCore/Bits/Zeal/Apex pick
+    business_desk_select_model   hardware-adaptive AitherCore/Bits/Zeal/Bonsai pick
     business_desk_plan_twin      .WORKFORCE Managed Agent Twin plan for platform of choice
     business_desk_migrate_claude import Claude ZIP, Desktop MCP, or CLAUDE.md locally (0 bytes)
     business_desk_workspaces     openaw.org/one, openaw.org/business, Veil & AitherDesk links
@@ -67,7 +67,7 @@ def business_desk_select_model(
     vram_gb: Optional[float] = None,
     gpu_name: str = "",
 ) -> Dict[str, Any]:
-    """Recommend the best local model (AitherCore/Bits/Zeal/Apex) for this machine."""
+    """Recommend the best local model (AitherCore/Bits/Zeal/Bonsai) for this machine."""
     return select_local_model_posture(ram_gb=ram_gb, vram_gb=vram_gb, gpu_name=gpu_name)
 
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 
 def _json_out(data: Any) -> str:
@@ -22,7 +22,6 @@ def _import_awpatch():
     import sys
 
     pack_dir = Path(__file__).resolve().parent
-    pack_parent = str(pack_dir.parent)
 
     def _is_brick(mod: Any) -> bool:
         return bool(mod is not None and hasattr(mod, "verify_patch_bundle") and hasattr(mod, "export_patch_awpack"))
@@ -54,7 +53,7 @@ def _import_awpatch():
         sys.modules.update(saved_mods)
         return None, (
             f"awpatch brick not installed ({type(exc).__name__}: {exc}). "
-            "Install the `awpatch` package before running awpatch tools."
+            "Install with: pip install -e AitherOS/packages/awpatch"
         )
     finally:
         sys.path[:] = saved_path
@@ -62,7 +61,7 @@ def _import_awpatch():
     sys.modules.update(saved_mods)
     return None, (
         "awpatch brick not found (shadowed by toolpack directory). "
-        "Install the `awpatch` package before running awpatch tools."
+        "Install with: pip install -e AitherOS/packages/awpatch"
     )
 
 
@@ -137,12 +136,12 @@ def awpatch_apply(
     local_only: bool = False,
 ) -> str:
     """Verify Ed25519 and RED->PATCH->GREEN proofs first (fail-closed), enforce
-    the `approval_required: true` guard on `prod` hosts (e.g. `prod-host`), and
+    the `approval_required: true` guard on `prod` hosts (e.g. `prod-node-01`), and
     deploy verified patches via `:8240` `/agents/microsec-soc-sweep/deploy` or
     atomic local policy application with a rollback snapshot.
 
     `mode` must be `audit` (default) or `enforce`. `targets` is an optional
-    comma-separated list such as `local,remote-gpu`. Mutating `prod` is refused
+    comma-separated list such as `local,dgx-spark`. Mutating `prod` is refused
     unless `include_prod=True`, `prod_approved=True`, AND a non-empty human
     Decision Card `approval_card_id` are all explicitly supplied. Returns JSON,
     never raises.

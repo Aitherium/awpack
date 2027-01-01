@@ -1,10 +1,13 @@
 """First-party Fusion Coding tool pack backed by AitherOS Fusion (:8150/v1/fusion/*).
 
-Exposes four agent-callable async tools:
-  - fusion_coding_run      -> POST /v1/fusion/run (mode="code_edit")
-  - fusion_coding_policy   -> GET/PUT /v1/fusion/policy & GET /v1/fusion/presets
-  - fusion_coding_usage    -> GET /v1/fusion/usage
-  - fusion_coding_deliver  -> openaw_business_pipeline (zeroauthy -> SalesCompel -> openaw.org -> Fusion)
+Exposes seven agent-callable async tools:
+  - fusion_coding_run           -> POST /v1/fusion/run (mode="code_edit")
+  - fusion_coding_policy        -> GET/PUT /v1/fusion/policy & GET /v1/fusion/presets
+  - fusion_coding_usage         -> GET /v1/fusion/usage
+  - fusion_coding_deliver       -> openaw_business_pipeline (zeroauthy -> SalesCompel -> openaw)
+  - fusion_coding_awzeal_status -> probe live awzeal lanes (:8126/:8124/:8131) & Router (:8150)
+  - fusion_coding_autoscale     -> GET/POST /v1/fusion/autoscale
+  - fusion_coding_subworld      -> POST /v1/fusion/subworld/provision
 """
 
 from __future__ import annotations
@@ -12,8 +15,8 @@ from __future__ import annotations
 import json
 import logging
 import os
-from typing import Any, Dict, Optional
-from urllib.parse import urlparse
+from pathlib import Path
+from typing import Any, Dict, Optional, Union
 
 import httpx
 
@@ -33,12 +36,37 @@ def _fusion_base_url() -> str:
     return raw.rstrip("/")
 
 
-def _is_loopback_url(url: str) -> bool:
-    try:
-        host = (urlparse(url).hostname or "").strip().lower()
-    except ValueError:
-        return False
-    return host in ("127.0.0.1", "localhost", "::1")
+def _resolve_ca_bundle() -> Optional[str]:
+    """Return the first existing internal CA bundle path, or None to use system trust."""
+    candidates: list[str] = []
+    for env_key in ("AITHER_CA_BUNDLE", "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE"):
+        val = (os.environ.get(env_key) or "").strip()
+        if val:
+            candidates.append(val)
+    lib_dir = (os.environ.get("AITHER_LIBRARY") or "").strip()
+    if lib_dir:
+        candidates.extend(
+            [
+                os.path.join(lib_dir, "Data", "tls", "combined-ca-bundle.pem"),
+                os.path.join(lib_dir, "Data", "tls", "ca-chain.pem"),
+            ]
+        )
+    candidates.extend(
+        [
+            "/app/AitherOS/Library/Data/tls/combined-ca-bundle.pem",
+            "/app/AitherOS/Library/Data/tls/ca-chain.pem",
+            "/var/mnt/e/AitherOS-Data/Library/Data/tls/combined-ca-bundle.pem",
+            "/var/mnt/c/AitherOS-Data/Library/Data/tls/combined-ca-bundle.pem",
+            "/mnt/c/AitherOS-Data/Library/Data/tls/ca-chain.pem",
+        ]
+    )
+    for cand in candidates:
+        try:
+            if cand and Path(cand).is_file():
+                return cand
+        except OSError:
+            continue
+    return None
 
 
 def _headers(tenant_id: str, workspace_id: str) -> Dict[str, str]:
@@ -49,8 +77,11 @@ def _headers(tenant_id: str, workspace_id: str) -> Dict[str, str]:
     }
 
 
-def _client_verify(url: str) -> bool:
-    return False if _is_loopback_url(url) else True
+def _client_verify(url: str) -> Union[str, bool]:
+    """Always verify TLS (trusting internal CA bundle when present, never False)."""
+    if url.lower().startswith("https://"):
+        return _resolve_ca_bundle() or True
+    return True
 
 
 async def _request_json(
@@ -333,28 +364,28 @@ async def fusion_coding_deliver(
 
 
 async def fusion_coding_awzeal_status() -> str:
-    """Probe live awzeal (AWZ) local inference lanes (:8126 local, :8098 Bonsai), optional remote lane, and Router (:8150)."""
+    """Probe live awzeal local inference lanes (:8126 5090, :8124 Spark, :8131 Spark Bonsai)
+    and Router (:8150).
+    """
     lanes = {}
-    targets = [
-        ("awzeal_local", "http://127.0.0.1:8126/health"),
-        ("awzeal_bonsai", "http://127.0.0.1:8098/health"),
-    ]
-    remote_url = (os.environ.get("AITHER_AWZEAL_REMOTE_URL") or "").strip().rstrip("/")
-    if remote_url:
-        health_url = remote_url if remote_url.endswith("/health") else f"{remote_url}/health"
-        targets.append(("awzeal_remote", health_url))
-    for name, url in targets:
+    for name, url in (
+        ("awzeal_5090", "http://127.0.0.1:8126/health"),
+        ("awzeal_spark", "http://100.64.0.1:8124/health"),
+        ("awzeal_bonsai", "http://100.64.0.1:8131/health"),
+    ):
         try:
             async with httpx.AsyncClient(timeout=2.5) as client:
                 r = await client.get(url)
-                lanes[name] = r.json() if r.status_code == 200 else {"status": f"http_{r.status_code}"}
+                lanes[name] = (
+                    r.json() if r.status_code == 200 else {"status": f"http_{r.status_code}"}
+                )
         except Exception as exc:  # noqa: BLE001
             lanes[name] = {"status": "offline", "error": str(exc)[:120]}
     return json.dumps({
         "ok": True,
         "default_runtime": "awzeal",
         "default_model": "aitherzeal-35b",
-        "default_gguf": "AitherZeal-35B-v2-PTQ1_0-MoTE.gguf",
+        "default_gguf": "AitherZeal-35B-v3-PTQ1_0-MoTE-body.gguf",
         "router_url": _fusion_base_url(),
         "lanes": lanes,
     })
@@ -376,7 +407,11 @@ async def fusion_coding_autoscale(
                 "/v1/fusion/autoscale",
                 tenant_id=tid,
                 workspace_id=wid,
-                json_body={"tenant_id": tid, "workspace_id": wid, "mode": mode.strip().lower()},
+                json_body={
+                    "tenant_id": tid,
+                    "workspace_id": wid,
+                    "mode": mode.strip().lower(),
+                },
                 timeout_s=15.0,
             )
         else:

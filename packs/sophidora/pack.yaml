@@ -1,0 +1,63 @@
+schema: aither.pack/v2
+kind: toolpack
+id: sophidora
+name: Sophidora Sovereign Wiki Pack
+version: 0.1.0
+description: >-
+  Run Sophidora (Apache-2.0 OccupySaaS Confluence-compatible team wiki on Go +
+  PostgreSQL 18) with Podman Quadlets, ZeroAuthy OIDC SSO, AitherStrata S3
+  attachments, plus stdlib-only page drafting, space listing, article
+  search/read, and Decision-Card-gated article creation and updates matching
+  Sophidora's /wiki/api/v2/*, /api/sophidora/1/*, and /rest/api/content
+  compatibility surface.
+summary: >-
+  Sovereign Sophidora (OccupySaaS Confluence replacement) pack: page listing and
+  drafting, space listing, article search/read, Decision-Card-gated article
+  create/update, and Podman Quadlet + ZeroAuthy OIDC templates.
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  # Source & docs (Apache-2.0): https://github.com/occupysaas/sophidora
+  git clone https://github.com/occupysaas/sophidora
+  cd sophidora
+  docker compose up -d --build
+  docker compose run --rm sophidora add-user \
+    -email admin@example.com -name "Admin" -admin
+
+  # Or run directly with ZeroAuthy OIDC SSO:
+  docker run -d --name sophidora -p 127.0.0.1:8083:8080 \
+    --read-only --cap-drop=ALL --security-opt=no-new-privileges:true \
+    -e SOPHIDORA_DATABASE_URL="postgres://sophidora:<PASSWORD>@127.0.0.1:5432/sophidora" \
+    -e SOPHIDORA_URL="https://sophidora.example.com" \
+    -e SOPHIDORA_OIDC_ISSUER="https://acme.auth.example.com/" \
+    -e SOPHIDORA_OIDC_CLIENT_ID="<CLIENT_ID>" \
+    -e SOPHIDORA_OIDC_CLIENT_SECRET="<CLIENT_SECRET>" \
+    -e SOPHIDORA_OIDC_NAME="ZeroAuthy SSO" \
+    ghcr.io/occupysaas/sophidora:dev
+
+  # Validate & install agent tools:
+  adk pack validate --first-party ./awpack/packs/sophidora
+  adk pack build ./awpack/packs/sophidora -o ./dist
+  adk pack install ./dist/sophidora-0.1.0.tar.gz
+  adk pack enable sophidora
+needs: []
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - sophidora_list_pages
+  - sophidora_page_draft
+  - sophidora_list_spaces
+  - sophidora_search_articles
+  - sophidora_get_article
+  - sophidora_article_upsert
+  - sophidora_quadlet_render
+status: preview
+licence: Apache-2.0
+reason: >-
+  Third-party product from the OccupySaaS community (Apache-2.0), paired with
+  first-party Decision-Card-gated wiki tools. Never vendors upstream binaries
+  or claims hosting/trademark rights (see AitherOS/config/orgs/occupysaas.yaml).
+tags: [wiki, confluence, sophidora, knowledge-base, occupysaas, oidc, zeroauthy, quadlet, decision-card]

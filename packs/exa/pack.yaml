@@ -1,0 +1,46 @@
+schema: aither.pack/v2
+kind: toolpack
+id: exa
+name: Exa Agentic Web Search & Deep Research
+version: 0.1.0
+description: >-
+  Canonical Exa API tool pack for openaw.org and awdk agents built on exa-py:
+  agentic semantic web search (POST /search with required objective and
+  highlights), known-URL extraction (POST /contents with per-URL statuses and
+  freshness/snapshot controls), and async multi-step Deep Research via the Exa
+  Agent API (POST /agent/runs with explicit effort, polling, and grounded
+  citations). Covers Zero Data Retention (ZDR) surfaces only.
+summary: >-
+  Agentic semantic web search, known-URL content extraction, and async
+  multi-step Deep Research with citations powered by the official Exa API
+  (exa-py) and synced with openaw.org (/api/exa/* and /mcp).
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  pip install exa-py
+  # Store your Exa API key securely (never paste into committed files):
+  #   adk secret set EXA_API_KEY --stdin
+  # Or export EXA_API_KEY in your shell environment.
+  adk pack validate ./awpack/packs/exa
+  adk pack build ./awpack/packs/exa -o ./dist
+  adk pack install ./dist/exa-0.1.0.tar.gz
+  adk pack enable exa
+system_prompt: >-
+  Call exa_web_search before answering unless you're certain the answer can't
+  have changed since your training cutoff.
+needs: []
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - exa_web_search
+  - exa_get_contents
+  - exa_deep_research_start
+  - exa_deep_research_status
+  - exa_deep_research_cancel
+  - exa_status
+status: published
+licence: Apache-2.0
+tags: [exa, search, web-search, deep-research, agent-api, openaw, zdr, retrieval]

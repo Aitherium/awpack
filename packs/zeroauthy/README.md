@@ -1,25 +1,30 @@
 # zeroauthy
 
-An identity provider for your own machine: sign-in, OIDC, MFA, social and
-enterprise connections — a clean-room, Apache-2.0 alternative to a hosted auth
-vendor.
+An open-source, self-hostable identity server that speaks Auth0's
+Authentication and Management APIs — **OpenID Certified** for the Basic,
+Config, and Form Post OP profiles, licensed Apache-2.0.
 
 **This pack is not zeroauthy.** zeroauthy is built and released by the
 [OccupySaaS](https://occupysaas.com) community at
 [github.com/occupysaas/zeroauthy](https://github.com/occupysaas/zeroauthy).
 The pack gives the product a shelf entry with commands checked against their
-README, plus three stdlib-only OIDC helper tools for openAW Spaces.
+`v1.0.0` release, plus three stdlib-only OIDC helper tools for openAW Spaces.
 
-## What you get
+## Upstream Release (`v1.0.0`)
 
-`awpack install zeroauthy` copies this directory to `~/.aither/agents/zeroauthy/`.
-It does not vendor or run upstream code. Follow the `install:` runbook in
-`pack.yaml` to run the upstream container or release binary:
-
-- Source and docs: their repo, Apache-2.0.
-- Image: `ghcr.io/occupysaas/zeroauthy:1.0.0-rc.1` (public).
-- Also published: release binaries for linux/amd64, linux/arm64 and
-  darwin/arm64, with a `SHA256SUMS` file.
+- **Source & docs:** <https://github.com/occupysaas/zeroauthy> (Apache-2.0)
+- **Pinned ZeroAuthy 1.0 image digest:**
+  `ghcr.io/occupysaas/zeroauthy:sha256-36d37bfd24b8e4df446f4bc8cd56c1a71aad695bd6b83f74b16239eb29766dfd`
+- **Also published:** static release binaries for `linux/amd64`, `linux/arm64`,
+  and `darwin/arm64` with `SHA256SUMS`.
+- **Health endpoints:** `GET /healthz` (liveness) and `GET /readyz` (storage readiness).
+- **Reverse-proxy deployment:** run with `ZEROAUTHY_SERVER__LISTEN=:8080`,
+  `ZEROAUTHY_SERVER__BASE_DOMAIN`, `ZEROAUTHY_SERVER__TRUST_PROXY_HEADERS=true`,
+  and `ZEROAUTHY_SERVER__TRUSTED_PROXY_CIDRS` behind Caddy or another TLS proxy
+  (see [deployment guide](https://github.com/occupysaas/zeroauthy/blob/main/docs/deployment.md#behind-a-reverse-proxy)).
+- **Migrating from Auth0:** see upstream
+  [Migrating from Auth0](https://github.com/occupysaas/zeroauthy/blob/main/docs/migrating-from-auth0.md)
+  and [compatibility page](https://github.com/occupysaas/zeroauthy/blob/main/docs/compatibility.md).
 
 ## Included Agent Tools (stdlib-only)
 
@@ -34,16 +39,10 @@ It does not vendor or run upstream code. Follow the `install:` runbook in
 
 ## Before you run it
 
-The server will not start without a TLS certificate pair and a master key.
-Their `docs/quickstart.md` covers both. The run command in `pack.yaml` assumes
-`certs/cert.pem`, `certs/key.pem` and `master.key` relative to your working
-directory.
-
-## Status
-
-`preview`. The upstream release is `v1.0.0-rc.1`, a prerelease. Their
-[compatibility matrix](https://github.com/occupysaas/zeroauthy/blob/main/docs/compat/matrix.md)
-lists what is and is not covered.
+zeroauthy requires a 32-byte base64 master key (`ZEROAUTHY_SECURITY__MASTER_KEY`
+or `master.key`) and HTTPS (either `ZEROAUTHY_SERVER__TLS_SELF_SIGNED=true` for
+local evaluation, your own TLS cert pair, ACME, or a TLS reverse proxy such as
+`Caddyfile.enterprise`).
 
 ## What this pack does not do
 

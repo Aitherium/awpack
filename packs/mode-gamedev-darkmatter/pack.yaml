@@ -1,0 +1,49 @@
+schema: aither.pack/v2
+kind: toolpack
+id: mode-gamedev-darkmatter
+name: GameDev DarkMatter Operating Mode Pack
+version: 0.1.0
+description: >-
+  First-party Apache-2.0 GameDev operating mode composing Saga (branching
+  narrative world graphs, quests, lore, D20 fate checks), DarkMatter Engine
+  (Three.js/WebGL 3D worlds, VRM avatars, Kimodo 51-bone .vrma mocap, zero
+  procedural stick figures), Prometheus World Engine (:8178 / awpredict
+  counterfactual physics and world simulation rollouts), and local awdk
+  Digital Twin launch configs for Sovereign local models or OpenRouter/BYOK.
+summary: >-
+  GameDev DarkMatter operating mode pack composing Saga narrative world graphs,
+  DarkMatter 3D VRM/Kimodo scenes, Prometheus/awpredict counterfactual rollouts,
+  and portable awdk Digital Twin starter kits.
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  adk pack validate --first-party ./awpack/packs/mode-gamedev-darkmatter
+  adk pack build ./awpack/packs/mode-gamedev-darkmatter -o ./dist
+  adk pack install ./dist/mode-gamedev-darkmatter-0.1.0.tar.gz
+  adk pack enable mode-gamedev-darkmatter
+needs:
+  - iris-studio
+  - persona
+  - aither-brain-mcp
+  - secure-mcp
+capabilities:
+  - saga-narrative-worldgraph
+  - saga-d20-fate-checks
+  - darkmatter-threejs-vrm
+  - kimodo-51bone-vrma-mocap
+  - prometheus-world-engine
+  - awpredict-counterfactual-rollouts
+  - awdk-digital-twins
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - gamedev_pack_status
+  - gamedev_scaffold_project
+  - gamedev_world_rollout_plan
+  - gamedev_export_twin_kit
+status: preview
+license: Apache-2.0
+tags: [mode, gamedev, darkmatter, saga, prometheus, awpredict, vrm, vrma, kimodo, threejs, digital-twins]

@@ -10,9 +10,7 @@ author: Aitherium
 tags: [work-graph, beads, agents, a2a]
 mcp_tools:
   - "bead_*"
-# register() lives in this directory's __init__.py; the loader falls back to it
-# by file path when the pack is installed outside sys.path.
-tool_modules:
-  - bead_space
+# Empty -> ToolPackLoader file-loads __init__.py and calls register(registry).
+tool_modules: []
 entitlements: []
 tier: free

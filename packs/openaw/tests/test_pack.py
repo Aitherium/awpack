@@ -6,7 +6,6 @@ import importlib.util
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
-
 PACK_DIR = Path(__file__).resolve().parents[1]
 
 
@@ -44,7 +43,7 @@ class _FakeClient:
         return self.handler(method, url, kw)
 
 
-def test_register_registers_all_13_tools():
+def test_register_registers_all_35_tools():
     mod = _load_pack()
     seen: Dict[str, str] = {}
 
@@ -56,7 +55,7 @@ def test_register_registers_all_13_tools():
 
     count = mod.register(_Reg())
     assert count == len(mod.TOOLS)
-    assert count >= 13
+    assert count == 35
     assert set(seen.keys()) == {fn.__name__ for fn in mod.TOOLS}
     assert seen["openaw_projects"] == "read"
     assert seen["openaw_create_project"] == "write"

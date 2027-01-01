@@ -72,4 +72,3 @@ reason: >-
   can_use_untether (AitherOS/config/product_billing.yaml:602-606). Self-hosting
   the container is free; driving it with pilot_* is not.
 tier: pro
-tools_defined_in: external_addon

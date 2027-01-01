@@ -1,17 +1,8 @@
-schema: aither.pack/v2
-kind: toolpack
 id: microsec_playbook
-name: Awzeal MicroSec Playbook Pack
 version: 0.2.1
-description: >-
-  Autonomous zero-to-verified Awzeal MicroSec setup playbook and ToolPack:
-  honest degraded-lane preflight (surfaces dead primary remote inference lanes),
-  zero-libc 13 KB WASM / 15 KB static ELF runtime build, 3h Autonomous SOC
-  bootstrap, 6-gate E2E verification with live Tier-2 inference health/latency
-  gate, B2-gated Hugging Face release staging, and Swarm100K/SecBench references.
 summary: >-
   Autonomous zero-to-verified Awzeal MicroSec setup playbook and ToolPack:
-  honest degraded-lane preflight (surfaces dead primary remote inference lanes),
+  honest degraded-lane preflight (surfaces dead primary DGX Spark lanes),
   zero-libc 13 KB WASM / 15 KB static ELF runtime build, 3h Autonomous SOC
   bootstrap, 6-gate E2E verification with live Tier-2 inference health/latency
   gate, B2-gated Hugging Face release staging, and Swarm100K/SecBench references.

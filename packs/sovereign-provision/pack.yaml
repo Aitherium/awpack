@@ -1,0 +1,35 @@
+schema: aither.pack/v2
+kind: toolpack
+id: sovereign-provision
+name: Aither Sovereign Instance Provisioner Pack
+version: 0.1.0
+description: >-
+  Provision and inspect sovereign enterprise instances across openAW Enterprise,
+  AitherOS Business, UpRizeOS Enterprise, and FAIRIES HPC — including OccupySaaS
+  (ZeroAuthy 1.0, SalesCompel 0.1.1, SignXLine, Gidora), Company Brain RAG
+  (AitherNexus + Auto Ontology), and .WORKFORCE Managed Agent Twins on
+  aitherzeal-35b, gated behind fail-closed Decision Cards.
+summary: >-
+  Plan, deploy (Decision Card gated), list, and health-verify sovereign
+  openAW Enterprise, UpRizeOS, FAIRIES HPC, and Company Brain instances.
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  adk pack validate --first-party ./awpack/packs/sovereign-provision
+  adk pack build ./awpack/packs/sovereign-provision -o ./dist
+  adk pack install ./dist/sovereign-provision-0.1.0.tar.gz
+  adk pack enable sovereign-provision
+needs: []
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - sovereign_plan_instance
+  - sovereign_deploy_instance
+  - sovereign_list_instances
+  - sovereign_verify_instance_health
+status: preview
+licence: Apache-2.0
+tags: [sovereign, enterprise, uprizeos, fairies, company-brain, openaw, occupysaas, provision]

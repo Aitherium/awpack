@@ -58,7 +58,7 @@ def _load_manifest(text: str) -> dict:
         return yaml.safe_load(text) or {}
     out: dict = {}
     key = None
-    mode = None  # "block" | "list"
+    mode = None  # "block" | "literal" | "list"
     buf: list = []
 
     def flush():
@@ -67,12 +67,22 @@ def _load_manifest(text: str) -> dict:
             return
         if mode == "block":
             out[key] = " ".join(x.strip() for x in buf).strip()
+        elif mode == "literal":
+            lines = list(buf)
+            while lines and not lines[-1].strip():
+                lines.pop()
+            ind = min((len(x) - len(x.lstrip()) for x in lines if x.strip()), default=0)
+            out[key] = "\n".join(x[ind:] for x in lines)
         elif mode == "list":
             out[key] = list(buf)
         key, mode, buf = None, None, []
 
     for raw in text.splitlines():
         line = raw.rstrip()
+        # Inside a literal block a `#` line is content (e.g. shell comments in `install:`).
+        if mode == "literal" and (not line.strip() or line[:1].isspace()):
+            buf.append(line)
+            continue
         if not line.strip() or line.lstrip().startswith("#"):
             continue
         indented = line[:1].isspace()
@@ -87,12 +97,20 @@ def _load_manifest(text: str) -> dict:
             continue
         k, _, v = line.partition(":")
         k, v = k.strip(), v.strip()
-        if v in (">-", ">", "|", "|-"):
+        if v in ("|", "|-"):
+            key, mode, buf = k, "literal", []
+        elif v in (">-", ">"):
             key, mode, buf = k, "block", []
         elif v == "":
             key, mode, buf = k, "list", []
         else:
-            out[k] = v.split(" #")[0].strip().strip("'\"")
+            val = v.split(" #")[0].strip()
+            if val.startswith("[") and val.endswith("]"):
+                out[k] = [
+                    x.strip().strip("'\"") for x in val[1:-1].split(",") if x.strip()
+                ]
+            else:
+                out[k] = val.strip("'\"")
     flush()
     return out
 
@@ -145,23 +163,38 @@ def addon_src_root(packs_dir: Path, pack_id: str) -> Optional[Path]:
 
 
 _SOURCE_CACHE: dict = {}
+_DEF_RE = re.compile(r"^\s*(?:async\s+)?def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(", re.MULTILINE)
 
 
 def _source_text(root: Path) -> str:
     key = str(root.resolve())
-    if key not in _SOURCE_CACHE:
-        _SOURCE_CACHE[key] = "\n".join(
-            p.read_text(encoding="utf-8", errors="replace")
-            for p in sorted(root.rglob("*.py")))
-    return _SOURCE_CACHE[key]
+    cached = _SOURCE_CACHE.get(key)
+    if cached is not None:
+        return cached[0]
+    text = "\n".join(
+        p.read_text(encoding="utf-8", errors="replace")
+        for p in sorted(root.rglob("*.py")))
+    defs = frozenset(_DEF_RE.findall(text))
+    _SOURCE_CACHE[key] = (text, defs)
+    return text
+
+
+def _defined_funcs(root: Path) -> frozenset:
+    key = str(root.resolve())
+    cached = _SOURCE_CACHE.get(key)
+    if cached is None:
+        _source_text(root)
+        cached = _SOURCE_CACHE[key]
+    return cached[1]
 
 
 def unbound_tools(tools: list, *roots: Path) -> list:
     """Declared tool names no `def <name>(` under any of `roots` defines."""
-    text = "\n".join(_source_text(r) for r in roots if r.is_dir())
-    return [t for t in tools
-            if not re.search(r"^\s*(?:async\s+)?def\s+" + re.escape(str(t)) + r"\s*\(",
-                             text, re.MULTILINE)]
+    defined: set[str] = set()
+    for r in roots:
+        if r.is_dir():
+            defined.update(_defined_funcs(r))
+    return [t for t in tools if str(t) not in defined]
 
 
 def judge(packs_dir: Path, runtime_src: Optional[Path] = None) -> tuple:
@@ -200,26 +233,15 @@ def judge(packs_dir: Path, runtime_src: Optional[Path] = None) -> tuple:
                 f"up as a decision")
         tools = data.get("tools") or []
         if tools and runtime_src is not None:
-            pack_id_str = str(data.get("id") or d.name)
-            addon = addon_src_root(packs_dir, pack_id_str)
-            monorepo_present = (packs_dir.resolve().parents[1] / "AitherOS").is_dir()
-            is_external_addon = (
-                str(data.get("tools_defined_in") or "").strip() == "external_addon"
-            )
-            if addon is None and not monorepo_present and is_external_addon:
-                print(
-                    f"check_packs: note: AWP005 deferred for {d.name} "
-                    f"(external_addon source not present in standalone checkout)"
-                )
-            else:
-                roots = [d, runtime_src]
-                if addon is not None:
-                    roots.append(addon)
-                for t in unbound_tools([str(x) for x in tools], *roots):
-                    findings.append(
-                        f"AWP005 {d.name}: declares tool {t!r}, which neither the pack "
-                        f"nor the runtime ({runtime_src}) defines — a promise that binds "
-                        f"to nothing")
+            roots = [d, runtime_src]
+            addon = addon_src_root(packs_dir, str(data.get("id") or d.name))
+            if addon is not None:
+                roots.append(addon)
+            for t in unbound_tools([str(x) for x in tools], *roots):
+                findings.append(
+                    f"AWP005 {d.name}: declares tool {t!r}, which neither the pack "
+                    f"nor the runtime ({runtime_src}) defines — a promise that binds "
+                    f"to nothing")
         if data.get("id") and data["id"] != d.name:
             findings.append(
                 f"AWP002 {d.name}: declares id {data['id']!r}, which is how it "
@@ -355,12 +377,23 @@ def self_test() -> int:
             parsed = _load_manifest(
                 "id: x\nversion: 1.0.0\nstatus: preview\n"
                 "summary: >-\n  a folded\n  summary\n"
+                "install: |\n  # comment-only install instructions\n  # second line\n"
+                "needs: []\n"
                 "tools:\n  - one\n  - two\n")
+            parsed_empty = _load_manifest(
+                "id: y\nversion: 1.0.0\nstatus: preview\nsummary: s\n"
+                "runtime: awdk\ninstall: |\n  # download from releases\ntools: []\n")
         finally:
             yaml = real
         assert parsed["id"] == "x", parsed
         assert parsed["summary"] == "a folded summary", parsed
+        assert parsed["install"] == (
+            "# comment-only install instructions\n# second line"
+        ), parsed
+        assert parsed["needs"] == [], parsed
         assert parsed["tools"] == ["one", "two"], parsed
+        assert parsed_empty["install"] == "# download from releases", parsed_empty
+        assert parsed_empty["tools"] == [], parsed_empty
 
         print("self-test: every rule fires, none cries wolf, and the "
               "no-pyyaml reader works")
@@ -372,8 +405,12 @@ def self_test() -> int:
 def main() -> int:
     if "--self-test" in sys.argv:
         return self_test()
-    root = Path(__file__).resolve().parents[1]
-    packs = root / "packs"
+    pos = [a for a in sys.argv[1:] if not a.startswith("-")]
+    if pos:
+        packs = Path(pos[0]).expanduser().resolve()
+    else:
+        root = Path(__file__).resolve().parents[1]
+        packs = root / "packs"
     if not packs.is_dir():
         print(f"check_packs: {packs} is not a directory — cannot judge",
               file=sys.stderr)

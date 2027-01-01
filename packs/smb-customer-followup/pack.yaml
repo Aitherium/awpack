@@ -1,13 +1,5 @@
-schema: aither.pack/v2
-kind: toolpack
 id: smb-customer-followup
-name: SMB Customer Follow-Up Sweep
 version: 0.1.0
-description: >-
-  Scheduled local awrise sweep of stale quotes and customers: detect overdue
-  follow-ups, draft personalized reminders, gate dispatch behind one awdesk
-  Decision Card batch sign-off, and seal replayable .anb receipts with zero
-  cloud egress.
 summary: >-
   Scheduled local awrise sweep of stale quotes and customers: detect overdue
   follow-ups, draft personalized reminders, gate dispatch behind one awdesk
@@ -15,8 +7,7 @@ summary: >-
   cloud egress.
 runtime: awdk>=3.8.0
 install: |
-  adk pack build ./awpack/packs/smb-customer-followup -o ./dist
-  adk pack install ./dist/smb-customer-followup-0.1.0.tar.gz
+  adk pack install ./awpack/packs/smb-customer-followup
   adk pack enable smb-customer-followup
 needs: []
 extras: []
@@ -29,4 +20,4 @@ tools:
   - smb_followup_receipt
 status: preview
 licence: Apache-2.0
-tier: free
+tier: business

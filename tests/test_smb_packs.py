@@ -115,10 +115,12 @@ def test_all_five_packs_register_tools_and_match_pack_yaml():
 
         pack_yaml = yaml.safe_load((PACKS_DIR / pack_id / "pack.yaml").read_text(encoding="utf-8"))
         assert set(pack_yaml["tools"]) == set(seen.keys())
+        assert pack_yaml["tier"] == "business"
 
         tp_yaml = yaml.safe_load((PACKS_DIR / pack_id / ".toolpack.yaml").read_text(encoding="utf-8"))
         assert tp_yaml["id"] == pack_id
-        assert tp_yaml["tier"] == "free"
+        assert tp_yaml["tier"] == "business"
+        assert tp_yaml["entitlements"] == ["smb_suite"]
 
         nb_path = PACKS_DIR / pack_id / "notebooks" / nb_name
         assert nb_path.is_file(), f"missing notebook {nb_path}"

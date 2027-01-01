@@ -1,0 +1,15 @@
+id: servidora
+name: Servidora Sovereign ITSM Pack
+version: 0.1.0
+description: >-
+  Run Servidora (Apache-2.0 OccupySaaS ServiceNow-compatible IT service desk on
+  Go + PostgreSQL 18) with ZeroAuthy OIDC SSO, Gidora escalation, Sophidora KB
+  integration, plus stdlib-only read and Decision-Card-gated write tools covering
+  ServiceNow Table, Attachment, Stats, Import, Service Catalog, and native
+  Servidora SLA, Flow, Report, and Problem APIs, alongside Podman Quadlet rendering.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [itsm, servicenow, servidora, occupysaas, oidc, zeroauthy, gidora, sophidora, sla, cmdb, quadlet, decision-card]
+tool_modules: []
+entitlements: []

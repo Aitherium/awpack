@@ -1,0 +1,13 @@
+id: mode-gamedev-darkmatter
+name: GameDev DarkMatter Operating Mode Pack
+version: 0.1.0
+description: >-
+  First-party Apache-2.0 GameDev operating mode composing Saga narrative world
+  graphs, DarkMatter Engine 3D VRM/Kimodo .vrma scenes, Prometheus World Engine
+  counterfactual rollouts, and portable local awdk Digital Twin kits.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [mode, gamedev, darkmatter, saga, prometheus, awpredict, vrm, vrma, kimodo, threejs, digital-twins]
+tool_modules: []
+entitlements: []

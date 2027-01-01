@@ -36,11 +36,16 @@ def run_abc_swarm(
     min_quality: float = 1.25,
     workers: int = 8,
     ledger_path: Optional[str] = None,
+    shared_context: Optional[Any] = None,
+    shard_id: str = "shard-0",
+    wake_schedule: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Fan out `num_agents` smooth-power-sum candidates to hunt high-quality abc triples.
 
-    Uses zero GPU (100% CPU), exact SymPy radical verification, and records every
-    abc hit above `min_quality` to a JSONL ledger.
+    Uses zero GPU (100% CPU), exact SymPy radical verification, records every
+    abc hit above `min_quality` to a JSONL ledger, and optionally compresses
+    verified shard receipts into an Agensh-style ``SwarmSharedContext`` gist board
+    so higher-tier LLM agents can query 100k-agent discoveries via grep/unfold.
     """
     t0 = time.perf_counter()
     per_worker = max(1, num_agents // max(1, workers))
@@ -84,9 +89,23 @@ def run_abc_swarm(
             for h in ranked[:50]:
                 lf.write(json.dumps({"kind": "abc_triple", **h}) + "\n")
 
+    published_gists: List[str] = []
+    if shared_context is not None and callable(
+        getattr(shared_context, "ingest_shard_receipt", None)
+    ):
+        admitted = shared_context.ingest_shard_receipt(
+            shard_id=shard_id,
+            agents_evaluated=per_worker * workers,
+            hits=ranked[:25],
+            problem="abc_quality_hunter",
+            verdict="sympy-verified",
+        )
+        published_gists = [str(e.get("label") or "") for e in admitted if e.get("label")]
+
     return {
         "ok": True,
         "problem": "abc_quality_hunter",
+        "shard_id": shard_id,
         "agents_evaluated": per_worker * workers,
         "workers": workers,
         "elapsed_s": elapsed_s,
@@ -95,6 +114,8 @@ def run_abc_swarm(
         "min_quality": min_quality,
         "top_hits": ranked[:10],
         "ledger_path": ledger_path,
+        "wake_schedule": wake_schedule,
+        "published_gists": published_gists,
     }
 
 

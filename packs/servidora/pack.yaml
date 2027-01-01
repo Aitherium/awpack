@@ -1,0 +1,64 @@
+schema: aither.pack/v2
+kind: toolpack
+id: servidora
+name: Servidora Sovereign ITSM Pack
+version: 0.1.0
+description: >-
+  Run Servidora (Apache-2.0 OccupySaaS ServiceNow-compatible IT service desk on
+  Go + PostgreSQL 18) with Podman Quadlets, ZeroAuthy OIDC SSO, Gidora issue
+  escalation, Sophidora wiki KB integration, and stdlib-only read and
+  Decision-Card-gated write tools covering /api/now/table/*, /api/now/attachment,
+  /api/now/stats/*, /api/now/import/*, /api/sn_sc/servicecatalog/*, and native
+  /api/servidora/1/{sla,flows,reports,problems}/* APIs.
+summary: >-
+  Sovereign Servidora (OccupySaaS ServiceNow replacement) pack: incident drafts,
+  ServiceNow Table, Catalog, Stats, Attachment, Import, SLA, Flow, Report, and
+  Problem tools with Decision Card write gating and Podman Quadlet + OIDC/Gidora/Sophidora
+  integration rendering.
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  # Source & docs (Apache-2.0): https://github.com/occupysaas/servidora
+  git clone https://github.com/occupysaas/servidora
+  cd servidora
+  docker compose up -d --build
+  docker compose run --rm servidora add-user \
+    -email admin@example.com -name "Admin" -admin
+
+  # Or run directly with ZeroAuthy OIDC SSO:
+  docker run -d --name servidora -p 127.0.0.1:8082:8080 \
+    --read-only --cap-drop=ALL --security-opt=no-new-privileges:true \
+    -e SERVIDORA_DATABASE_URL="postgres://servidora:<PASSWORD>@127.0.0.1:5432/servidora" \
+    -e SERVIDORA_URL="https://servidora.example.com" \
+    -e SERVIDORA_OIDC_ISSUER="https://acme.auth.example.com/" \
+    -e SERVIDORA_OIDC_CLIENT_ID="<CLIENT_ID>" \
+    -e SERVIDORA_OIDC_CLIENT_SECRET="<CLIENT_SECRET>" \
+    -e SERVIDORA_OIDC_NAME="ZeroAuthy SSO" \
+    ghcr.io/occupysaas/servidora:dev
+
+  # Validate & install agent tools:
+  adk pack validate --first-party ./awpack/packs/servidora
+  adk pack build ./awpack/packs/servidora -o ./dist
+  adk pack install ./dist/servidora-0.1.0.tar.gz
+  adk pack enable servidora
+needs: []
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - servidora_list_incidents
+  - servidora_incident_draft
+  - servidora_table_query
+  - servidora_table_upsert
+  - servidora_ops_query
+  - servidora_action_dispatch
+  - servidora_quadlet_render
+status: preview
+licence: Apache-2.0
+reason: >-
+  Third-party product from the OccupySaaS community (Apache-2.0), paired with
+  first-party Decision-Card-gated ITSM tools. Never vendors upstream binaries
+  or claims hosting/trademark rights (see AitherOS/config/orgs/occupysaas.yaml).
+tags: [itsm, servicenow, servidora, occupysaas, oidc, zeroauthy, gidora, sophidora, sla, cmdb, quadlet, decision-card]

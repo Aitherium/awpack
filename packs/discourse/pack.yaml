@@ -1,13 +1,5 @@
-schema: aither.pack/v2
-kind: toolpack
 id: discourse
-name: AitherOS Discourse Community Pack
 version: 0.1.0
-description: >-
-  Run and drive a self-hosted Discourse community forum (GPL-2.0-or-later,
-  isolated OCI container) alongside AitherOS with OpenID Connect SSO,
-  AitherSMTP mail, HMAC-SHA256 verified webhooks, fail-closed agent write gates,
-  and awcrowd read-only synthesis via awdiscourse.
 summary: >-
   Run and drive a self-hosted Discourse community forum (GPL-2.0-or-later,
   isolated OCI container) alongside AitherOS with OpenID Connect SSO,
@@ -15,9 +7,9 @@ summary: >-
   and awcrowd read-only synthesis via awdiscourse.
 runtime: awdk>=3.8.0
 install: |
-  # Install the companion awdiscourse CLI / MCP package when available (not yet on PyPI;
-  # install from its source repository or use the self-contained pack tools directly):
-  #   awdiscourse self-test
+  # Install the zero-dependency Apache-2.0 client, CLI, MCP server and Quadlet renderer:
+  pip install -e AitherOS/packages/awdiscourse
+  awdiscourse self-test
 
   # Render sovereign Podman Quadlets (Discourse OCI + PostgreSQL + Valkey) without
   # running upstream discourse_docker's root-Docker launcher on the host:
@@ -34,10 +26,8 @@ install: |
     --issuer https://idp.aitherium.com/identity \
     --client-id awdiscourse-forums
 
-  # Build, install, and enable the pack with awdk:
-  adk pack build ./awpack/packs/discourse -o ./dist
-  adk pack install ./dist/discourse-0.1.0.tar.gz
-  adk pack enable discourse
+  # Register the pack with awdk:
+  adk pack install ./awpack/packs/discourse
 needs: []
 extras: []
 tools:

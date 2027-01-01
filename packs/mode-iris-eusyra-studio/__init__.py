@@ -3,15 +3,19 @@
 
 from __future__ import annotations
 
+import logging
 from importlib import util
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 
 def _load_tools_module():
     tools_path = Path(__file__).resolve().parent / "tools.py"
     spec = util.spec_from_file_location("awpack_mode_iris_studio_tools", tools_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Unable to load tools module from {tools_path}")
     mod = util.module_from_spec(spec)
-    assert spec and spec.loader
     spec.loader.exec_module(mod)
     return mod
 
@@ -38,7 +42,14 @@ def register(registry) -> int:
                 registry.register(fn)
             elif callable(registry):
                 registry(fn)
+            else:
+                logger.debug("Skipping tool %s: registry %r has no register method", fn, registry)
+                continue
             count += 1
-        except Exception:
-            continue
+        except (AttributeError, RuntimeError, TypeError, ValueError) as exc:
+            logger.warning(
+                "Failed to register studio tool %s: %s",
+                getattr(fn, "__name__", fn),
+                exc,
+            )
     return count

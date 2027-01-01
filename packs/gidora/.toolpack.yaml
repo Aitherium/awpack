@@ -1,0 +1,14 @@
+id: gidora
+name: Gidora Sovereign Issue Tracker Pack
+version: 0.1.0
+description: >-
+  Run Gidora (Apache-2.0 OccupySaaS Jira Cloud REST-compatible issue tracker)
+  from its pinned container image with ZeroAuthy OIDC SSO, plus stdlib-only
+  Decision-Card-gated issue drafting, local/live issue listing, constant-time
+  HMAC-SHA256 webhook verification, and Podman Quadlet rendering.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [issues, jira, gidora, occupysaas, oidc, zeroauthy, webhook, quadlet, decision-card]
+tool_modules: []
+entitlements: []

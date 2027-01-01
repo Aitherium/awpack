@@ -1,13 +1,5 @@
-schema: aither.pack/v2
-kind: toolpack
 id: model-forge
-name: Aither Model Forge Pack
 version: 1.0.0
-description: >-
-  First-party AitherOS Model Forge tool pack: discover and license-gate
-  Hugging Face models, run zero-download header/GGUF X-Ray, launch PTQ1_0 /
-  MixedV3-Hadamard / audio-graft / LoRA builds, monitor forge jobs, and deploy
-  or unload managed awzeal endpoints via AitherModelForge (:8242).
 summary: >-
   First-party AitherOS Model Forge tool pack: discover and license-gate
   Hugging Face models, run zero-download header/GGUF X-Ray, launch PTQ1_0 /

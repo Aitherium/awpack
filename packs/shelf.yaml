@@ -21,3 +21,49 @@ smb_field_kit:
 # audio grafting, LoRA post-training, and live awzeal deployment.
 model_forge:
   - model-forge
+
+# Sovereign Enterprise Provisioning — openAW Enterprise, UpRizeOS, FAIRIES HPC & Company Brain.
+sovereign_enterprise:
+  - sovereign-provision
+
+# Sovereign Enterprise & GTM Stack — Headless GTM infrastructure and the
+# full OccupySaaS 10-app Apache-2.0 Business Suite (ZeroAuthy, SalesCompel,
+# SignXLine, Gidora, Sophidora, Servidora, Whisperwell, SereneHR, Greetwell,
+# DataWell).
+enterprise_gtm:
+  - gtm-infra
+  - zeroauthy
+  - salescompel
+  - signxline
+  - gidora
+  - sophidora
+  - servidora
+  - whisperwell
+  - serenehr
+  - greetwell
+  - datawell
+
+# Ambient HomeOS — desktop taskbar widgets, Home Assistant safety-gated actions,
+# media library hygiene, and quiet local preference memory.
+home_os:
+  - home-ops
+
+# Sovereign Remote Desktop & Streaming — AitherMesh GPU streaming control plane,
+# NVENC health canaries, :9449 CPU browser rescue routing, and TTL support-assist.
+remote_desktop:
+  - awbeam
+
+# Agent Work Universe & Visualization — real-time agent constellation graph,
+# owned bead CRUD, and cross-agent A2A delegation links via BeadSpace.
+work_universe:
+  - bead-space
+
+# Embodied Desktop Avatars & Fairies — loopback VRM avatar and fairy bridge
+# (:47931) for live animation, character switching, voice state, and audio levels.
+embodied_avatars:
+  - persona
+
+# Agentic Web Search & Deep Research — Exa API (ZDR /search, /contents, /agent)
+# paired with openaw.org (/api/exa/* and /mcp).
+web_research:
+  - exa

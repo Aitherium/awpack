@@ -17,7 +17,8 @@ author: Aitherium
 runtime: awdk>=3.8.0
 install: |
   adk pack validate --first-party ./awpack/packs/aither-brain-mcp
-  AWPACK_SHELF=./awpack/packs awpack install aither-brain-mcp
+  adk pack build ./awpack/packs/aither-brain-mcp -o ./dist
+  adk pack install ./dist/aither-brain-mcp-0.1.0.tar.gz
   adk pack enable aither-brain-mcp
 needs: []
 extras: []

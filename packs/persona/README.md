@@ -62,3 +62,15 @@ avatar in real time:
 Persona (the avatar engine) is created by [xikhar](https://github.com/xikhar) and licensed
 under the MIT License. This pack is not affiliated with or endorsed by Persona's author.
 It is a bridge from adk agents to the Persona application.
+
+## AitherOS Desk Bridge (:47931) & Surface Integration
+
+- On AitherOS Desk (`awdesk`), the default loopback bridge listens on `http://127.0.0.1:47931` (`AITHER_PERSONA_URL`, `AWDESK_URL`, or `DESK_BRIDGE_PORT` override the endpoint; `AITHER_PERSONA_TIMEOUT` bounds per-request timeouts).
+- Every tool returns a structured dict with `mobile_deep_link` (`aither://persona`) and `desktop_extension` (`persona`), and degrades cleanly when the bridge is offline.
+- Validate, build, install, and enable locally with:
+  ```bash
+  adk pack validate ./awpack/packs/persona
+  adk pack build ./awpack/packs/persona -o ./dist
+  adk pack install ./dist/persona-0.1.0.tar.gz
+  adk pack enable persona
+  ```

@@ -1,13 +1,5 @@
-schema: aither.pack/v2
-kind: toolpack
 id: business-desk
-name: Aither Business Desk Pack
 version: 1.0.0
-description: >-
-  Non-technical Aither Business Desk meta-pack unifying AitherOne Office Suite,
-  the 5 local-first SMB Field Kit packs, hardware-adaptive AitherCore / AitherZeal
-  local models ($0), aitherium .WORKFORCE Managed Agent Twins on platform of choice,
-  one-click Claude/Anthropic migration, and openaw.org + Aitherium workspaces.
 summary: >-
   Non-technical Aither Business Desk meta-pack unifying AitherOne Office Suite,
   the 5 local-first SMB Field Kit packs, hardware-adaptive AitherCore / AitherZeal
@@ -15,8 +7,7 @@ summary: >-
   one-click Claude/Anthropic migration, and openaw.org + Aitherium workspaces.
 runtime: awdk>=3.8.0
 install: |
-  adk pack build ./awpack/packs/business-desk -o ./dist
-  adk pack install ./dist/business-desk-1.0.0.tar.gz
+  adk pack install ./awpack/packs/business-desk
   adk pack enable business-desk
   adk business init --name "My Business" --privacy sovereign
 needs: []

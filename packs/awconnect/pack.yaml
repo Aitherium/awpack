@@ -5,33 +5,28 @@ summary: >-
   at, pairs over loopback to a local daemon, and falls back to the cloud only
   when no daemon answers.
 runtime: awdk>=3.8.0
-# Verified 2026-12-25: the Chrome Web Store listing answers 200; the extension
-# manifest is 5.2.2 ("awcopilot"); the distribution mirror is LicenseRef-MITNC-1.0
-# (MIT + NO CLAUDE License, source-available) at github.com/Aitherium/awcopilot
-# (renamed from AitherConnect).
+# Verified 2026-11-06: the Chrome Web Store listing answers 200; the extension
+# manifest is 3.9.0 ("awconnect — AI Chat & Knowledge Assistant"); the source is
+# MIT and public at github.com/Aitherium/awcopilot (renamed from AitherConnect).
 install: |
-  # Chrome Web Store (extension ID: peeojgjhjficedkncdejbfnacooodbak):
-  #   https://chromewebstore.google.com/detail/awcopilot/peeojgjhjficedkncdejbfnacooodbak
+  # Chrome Web Store:
+  #   https://chromewebstore.google.com/detail/awconnect/peeojgjhjficedkncdejbfnacooodbak
   #
-  # Source mirror (LicenseRef-MITNC-1.0): https://github.com/Aitherium/awcopilot
-  # Load unpacked from `dist/` in a checkout of `Aitherium/awcopilot` (pinned key
-  # yields deterministic unpacked extension ID: hlmfknhcfhjjngckfpacgleffckpmphe).
+  # Source (MIT): https://github.com/Aitherium/awcopilot
+  # Load unpacked from a checkout of `awconnect/` if you want your own build.
   #
-  # Start a local loopback daemon and register the native messaging host
-  # (`com.aitherium.awconnect`) BEFORE expecting it to pair:
-  #   pip install awdk
-  #   adk harness ensure
-  #   adk awconnect native-host --install-manifest
-  #   adk awconnect pair pending && adk awconnect pair approve <code>
-  # With no local daemon listening on 127.0.0.1:8362 (Linux/WSL2) or :8363 (Windows),
-  # configure BYOK / local Ollama (127.0.0.1:11434) in Options or expect cloud fallback.
+  # Start a local daemon BEFORE expecting it to pair — `awnode mcp`, or the awsh
+  # harness on :8362. With no daemon listening it reports
+  #   "No awdk daemon answered ...; using Cloud"
+  # and the page goes through the cloud instead of your machine. That fallback
+  # is deliberate; it is also the thing to check first when it "feels remote".
 needs: []
 extras: []
 tools: []
 status: preview
-licence: LicenseRef-MITNC-1.0
+licence: MIT
 reason: >-
-  Distribution is the browser extension itself (awcopilot v5.2.2, LicenseRef-MITNC-1.0).
-  It is a client surface, not a service, so it declares no tools; the capabilities
-  behind it belong to the daemon it pairs with.
+  Distribution is the browser extension itself. It is a client surface, not a
+  service, so it declares no tools; the capabilities behind it belong to the
+  daemon it pairs with.
 tier: free

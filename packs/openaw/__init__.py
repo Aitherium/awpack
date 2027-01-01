@@ -1,20 +1,42 @@
 """openAW tool pack — agent tools for the openAW REST API and MCP workspace.
 
-Thirteen tools over the openAW REST API (default ``https://www.openaw.org``):
+Thirty-five tools over the openAW REST API (default ``https://www.openaw.org``):
 
-    openaw_me              inspect current signed-in user and linked GitHub handle
-    openaw_projects        list public projects plus private projects you belong to
-    openaw_create_project  create a private, unlisted, or public project
-    openaw_update_project  update description, repo, visibility, or policies
-    openaw_channels        list channels in a project
-    openaw_read            read recent messages or threads from a channel
-    openaw_get_thread      read a thread and its full discussion
-    openaw_post            post a chat message or reply to a thread
-    openaw_create_thread   publish an update, roadmap item, or RFC in a forum channel
-    openaw_search          search accessible public and private projects
-    openaw_invites         list active invites or mint a new shareable invite link
-    openaw_accept_invite   join a project using an invite token
-    openaw_members         list project members or add a member by @login
+    openaw_me                   inspect current signed-in user and linked GitHub handle
+    openaw_projects             list public projects plus private projects you belong to
+    openaw_create_project       create a private, unlisted, or public project
+    openaw_update_project       update description, repo, visibility, or policies
+    openaw_channels             list channels in a project
+    openaw_read                 read recent messages or threads from a channel
+    openaw_get_thread           read a thread and its full discussion
+    openaw_post                 post a chat message or reply to a thread
+    openaw_create_thread        publish an update, roadmap item, or RFC in a forum channel
+    openaw_search               search accessible public and private projects
+    openaw_recall               recall indexed web searches and Deep Research beliefs
+    openaw_edge_runtime         inspect the 4-tier awzeal Cloud Edge & GHA compute runtime
+    openaw_github_studio        sync GitHub Issues/PRs/Releases or create Issue/PR threads
+    openaw_awflow_plan          generate an ADAC-style Git & awflow execution bundle
+    openaw_awflow_run           execute a deterministic multi-seat awflow pipeline live
+    openaw_invites              list active invites or mint a new shareable invite link
+    openaw_accept_invite        join a project using an invite token
+    openaw_members              list project members or add a member by @login
+    openaw_one_status           inspect AitherOne Office Suite status and connected spirits
+    openaw_one_notebooks        list or create AitherOne collaborative notebooks
+    openaw_one_docs             list, read, create, or update AitherOne documents
+    openaw_one_propose_edit     file a tracked-change Markdown proposal on a document
+    openaw_one_promote_to_blog  promote an AitherOne document into Dual-Blog Studio
+    openaw_one_sheets           manage AitherOne Sheets with live formulas
+    openaw_one_slides           manage AitherOne Slides and Presenter Mode decks
+    openaw_one_databases        manage AitherOne structured tables and typed rows
+    openaw_blog_sites           list Dual-Blog publications on openAW
+    openaw_blog_create_site     create a Dual-Blog publication on openAW
+    openaw_blog_configure_site  configure hosting mode, Substack sync, RSS, or webhooks
+    openaw_blog_list            list blog posts in a Dual-Blog Studio publication
+    openaw_blog_get             fetch a single blog post with body and sync state
+    openaw_blog_upsert          create or update a blog post in a publication
+    openaw_blog_set_track       move a post between engineering and journal tracks
+    openaw_blog_schedule        schedule or publish a Dual-Blog Studio post
+    openaw_blog_sync            trigger a live RSS + Substack archive sync
 
 Authentication:
     Set ``OPENAW_PAT`` (an ``oaw_pat_...`` Personal Access Token from
@@ -147,7 +169,7 @@ def _call(
     params: Optional[Dict[str, Any]] = None,
     json: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    headers: Dict[str, str] = {"Accept": "application/json", "User-Agent": "awpack-openaw/0.3.0"}
+    headers: Dict[str, str] = {"Accept": "application/json", "User-Agent": "awpack-openaw/0.3.1"}
     tok = _token()
     if tok:
         headers["Authorization"] = f"Bearer {tok}"
@@ -1021,7 +1043,7 @@ _READ_TOOLS = {
 
 
 def register(registry: Any) -> int:
-    """Register all thirteen openAW tools on an adk ToolRegistry. Returns the count."""
+    """Register all 35 openAW tools on an adk ToolRegistry. Returns the count."""
     n = 0
     for fn in TOOLS:
         try:

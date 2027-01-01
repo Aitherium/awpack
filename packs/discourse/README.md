@@ -2,7 +2,7 @@
 
 Self-hosted long-form community forum integration for AitherOS, built around
 upstream [Discourse](https://github.com/discourse/discourse) (`GPL-2.0-or-later`)
-and the Apache-2.0 `awdiscourse` companion brick.
+and the Apache-2.0 [`awdiscourse`](../../AitherOS/packages/awdiscourse) brick.
 
 **Clean GPL boundary:** This pack does not vendor, fork, or link Discourse's
 Ruby/Ember source code. Discourse runs strictly as its own isolated OCI container
@@ -11,11 +11,15 @@ exclusively over OpenID Connect, SMTP, REST/MCP, and HMAC-SHA256 webhooks.
 
 ## What this pack provides
 
-- **10 agent-callable tools** (`discourse_about`, `discourse_categories`,
+- **18 agent-callable tools** (`discourse_about`, `discourse_categories`,
   `discourse_latest`, `discourse_topic`, `discourse_search`,
   `discourse_draft_reply`, `discourse_post_reply`, `discourse_create_topic`,
-  `discourse_oidc_config`, `discourse_quadlet_render`) with env-pinned target
-  URL and fail-closed write gates.
+  `discourse_oidc_config`, `discourse_quadlet_render`,
+  `discourse_signx_oidc_config`, `discourse_signx_draft_note`,
+  `discourse_safeguards_verify_egress`, `discourse_safeguards_verify_seal`,
+  `discourse_safeguards_annual_report`, `discourse_chat_channels`,
+  `discourse_chat_messages`, `discourse_send_chat_message`) with env-pinned
+  target URL and fail-closed write gates.
 - **Sovereign Podman Quadlet rendering** (`awdiscourse quadlet-render`) pairing
   official `docker.io/discourse/discourse` (serving HTTP on container port `80`)
   with PostgreSQL (`pgvector:pg17`) and BSD-3 Valkey (`valkey:8-alpine`), compatible

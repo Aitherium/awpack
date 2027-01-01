@@ -4,7 +4,7 @@ version: 1.0.0
 description: >-
   Non-technical business flavor meta-pack unifying AitherOne (Docs, Sheets, Slides,
   Proposals, Company Brain), the 5 SMB Field Kit agent packs, hardware-adaptive
-  AitherCore / AitherBits / AitherZeal / AitherApex local models ($0), aitherium
+  AitherCore / AitherBits / AitherZeal / Bonsai-2.5-27B local models ($0), aitherium
   .WORKFORCE Managed Agent Twins on platform of choice, zero-cloud Claude/Anthropic
   migration, and openaw.org + app.aitherium.com workspaces.
 category: tool_packs

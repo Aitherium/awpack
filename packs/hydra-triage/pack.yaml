@@ -1,0 +1,43 @@
+schema: aither.pack/v2
+kind: toolpack
+id: hydra-triage
+name: Hydra Autonomous Triage & Fix Loop Pack
+version: 0.1.0
+description: >-
+  Closed-loop Hydra Autonomous Triage & Fix workflow pack connecting Servidora
+  (security@) and Greetwell (support@) through untrusted-input quarantine,
+  Sophidora KB / DataWell lookup, isolated sandbox reproduction, Gidora bug
+  tracking, Aither Fusion sovereign patching + regression tests, awzeal_microsec
+  + Ignis verification gates, and mandatory awdesk Decision Cards before any
+  prod merge or deploy.
+summary: >-
+  First-party Hydra Autonomous Triage & Fix Loop pack: Servidora security@ and
+  Greetwell support@ intake with untrusted-input quarantine, allowlisted target
+  repos, Aither Fusion sovereign PRs, fail-closed MicroSec + Ignis gates, and
+  mandatory awdesk Decision Cards.
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  adk pack validate --first-party ./awpack/packs/hydra-triage
+  adk pack build ./awpack/packs/hydra-triage -o ./dist
+  adk pack install ./dist/hydra-triage-0.1.0.tar.gz
+  adk pack enable hydra-triage
+needs: []
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - hydra_triage_security_incident
+  - hydra_triage_support_conversation
+  - hydra_triage_decide
+  - hydra_triage_list_runs
+  - hydra_triage_quarantine_check
+status: preview
+licence: Apache-2.0
+reason: >-
+  First-party AitherOS autonomous security & support triage loop backed by
+  HydraOpsOrchestrator with prompt-injection quarantine, SSRF fail-closed
+  checks, MicroSec + Ignis gates, and mandatory human Decision Cards.
+tags: [hydra, triage, servidora, greetwell, gidora, sophidora, fusion, microsec, decision-card, occupysaas]

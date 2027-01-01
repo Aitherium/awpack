@@ -33,9 +33,7 @@ Sticks and triggers take values 0–255; sticks are centred at 128.
 
 ```bash
 pip install awdk
-adk pack build ./awpack/packs/ps5-bridge -o ./dist
-adk pack install ./dist/ps5-bridge-0.1.0.tar.gz
-adk pack enable ps5-bridge
+adk pack install ./awpack/packs/ps5-bridge
 ```
 
 Then ask your agent to `ps5_connect`, check `ps5_fps`, and run `ps5_press(["cross"], frames=30)`.

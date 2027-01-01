@@ -1,0 +1,66 @@
+schema: aither.pack/v2
+kind: toolpack
+id: datawell
+name: DataWell Sovereign Lakehouse Pack
+version: 0.1.0
+description: >-
+  Run DataWell (Apache-2.0 OccupySaaS Databricks-compatible lakehouse, Unity
+  Catalog, SQL Warehouse, notebooks, jobs, and MLflow on Go + PostgreSQL 18 +
+  S3) with ZeroAuthy OIDC SSO, plus 7 stdlib-only tools covering Unity Catalog
+  browsing, parameterized read-only SQL execution, workspace notebook
+  listing/export, fail-closed Decision-Card-gated job triggers, Unity Catalog
+  permission audits, MLflow experiment summaries, and cross-suite Hydra sync.
+summary: >-
+  Sovereign DataWell (OccupySaaS Databricks replacement) pack: Unity Catalog,
+  safe parameterized SQL, notebooks, fail-closed jobs, permission audits,
+  MLflow experiments, and OccupySaaS suite data sync.
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  # Source & docs (Apache-2.0): https://github.com/occupysaas/datawell
+  git clone https://github.com/occupysaas/datawell
+  cd datawell
+  docker compose up -d --build
+  docker compose run --rm datawell add-user \
+    -email admin@example.com -name "Admin" -admin
+
+  # Verify health:
+  curl -fsS http://127.0.0.1:8080/healthz
+
+  # Validate & install agent tools:
+  adk pack validate --first-party ./awpack/packs/datawell
+  adk pack build ./awpack/packs/datawell -o ./dist
+  adk pack install ./dist/datawell-0.1.0.tar.gz
+  adk pack enable datawell
+needs: []
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - datawell_catalog_browse
+  - datawell_sql_query
+  - datawell_notebooks_list_export
+  - datawell_jobs_manage
+  - datawell_unity_permissions_audit
+  - datawell_mlflow_experiments
+  - datawell_suite_sync
+status: preview
+licence: Apache-2.0
+reason: >-
+  Third-party clean-room lakehouse platform from the OccupySaaS community
+  (Apache-2.0), paired with first-party Decision-Card-gated analytics and
+  governance tools. Never vendors upstream binaries or claims Databricks
+  affiliation.
+tags:
+  - lakehouse
+  - databricks
+  - datawell
+  - unity-catalog
+  - sql
+  - mlflow
+  - occupysaas
+  - oidc
+  - zeroauthy
+  - decision-card

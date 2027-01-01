@@ -1,0 +1,41 @@
+schema: aither.pack/v2
+kind: toolpack
+id: hydra-autopilot
+name: Hydra Autonomous Ops Autopilot Pack
+version: 0.1.0
+description: >-
+  Autonomous AI Ops Layer (HydraOpsOrchestrator) across all 10 Occupy Hydra
+  heads. Consolidates operations into one 60-second Morning Brief with
+  graduated trust tiers (T0 Silent Auto, T1 Batched Morning Brief, T2 Fail-Closed
+  Decision Card), hard T2 safety floors, Earned Autonomy promotion tracking,
+  5 journaled cross-app playbooks, and SHA-256 tamper-evident receipts.
+summary: >-
+  First-party Autonomous AI Ops Autopilot pack: Morning Brief, verified
+  HMAC-SHA256 event dispatch, graduated T0/T1/T2 trust policies, 5 cross-app
+  playbooks, Earned Autonomy reporting, and 1-click tamper-evident rollback.
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  adk pack validate --first-party ./awpack/packs/hydra-autopilot
+  adk pack build ./awpack/packs/hydra-autopilot -o ./dist
+  adk pack install ./dist/hydra-autopilot-0.1.0.tar.gz
+  adk pack enable hydra-autopilot
+needs: []
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - hydra_morning_brief
+  - hydra_dispatch_event
+  - hydra_trust_policy
+  - hydra_execute_playbook
+  - hydra_rollback_receipt
+  - hydra_earned_autonomy_report
+status: preview
+licence: Apache-2.0
+reason: >-
+  First-party AitherOS autonomous operations autopilot coordinating all 10
+  Occupy Hydra heads behind fail-closed Decision Cards and 0600 local receipts.
+tags: [hydra, autopilot, ops, morning-brief, decision-card, receipts, trust-tiers, occupysaas]

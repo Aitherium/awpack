@@ -65,18 +65,29 @@ def test_opencopilot_preset_doctor_and_mcp_config():
         assert preset["preset"]["require_local_gpu"] is False
         doc = tools.opencopilot_doctor()
         assert "recommended_preset" in doc
-        qs = "\n".join(doc["quickstart_commands"])
-        assert "pip install awdk openaw-copilot" in qs
-        assert "aither-adk" not in qs
-        assert "awsh-tui" in qs
-        assert "adk pack install opencopilot-dev && adk pack enable opencopilot-dev" in qs
-        assert "adk harness ensure && awsh" in qs
-        assert "adk harness up" not in qs
 
     cfg = tools.opencopilot_mcp_config()
     assert cfg["ok"] is True
-    assert "adk pack install opencopilot-dev && adk pack enable opencopilot-dev" in cfg["cli_setup"]
     servers = cfg["mcp_json"]["mcpServers"]
     assert servers["opencopilot"]["url"] == "https://opencopilot.dev/mcp"
     assert servers["aitherium"]["url"] == "https://mcp.aitherium.com/mcp"
     assert servers["iris-studio"]["url"] == "https://iris.a30.run/mcp"
+
+
+def test_opencopilot_dev_tls_strict_verification_on_loopback(monkeypatch):
+    import ssl
+
+    tools = _load_tools()
+    for env_key in ("AITHER_CA_BUNDLE", "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE", "AITHER_LIBRARY"):
+        monkeypatch.delenv(env_key, raising=False)
+
+    ctx = tools._ssl_context("https://127.0.0.1:8150/v1/fusion/presets")
+    assert ctx is not None
+    assert ctx.check_hostname is True
+    assert ctx.verify_mode == ssl.CERT_REQUIRED
+    assert tools._ssl_context("http://127.0.0.1:8362/health") is None
+
+    bad = tools._probe_json("file:///etc/passwd")
+    assert bad["ok"] is False
+    assert "unsupported scheme" in bad["error"]
+

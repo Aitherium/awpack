@@ -1,0 +1,15 @@
+id: hydra-autopilot
+name: Hydra Autonomous Ops Autopilot Pack
+version: 0.1.0
+description: >-
+  Autonomous AI Ops Layer (HydraOpsOrchestrator) across all 10 Occupy Hydra
+  heads. Consolidates operations into one 60-second Morning Brief with
+  graduated trust tiers (T0 Silent Auto, T1 Batched Morning Brief, T2 Fail-Closed
+  Decision Card), hard T2 safety floors, Earned Autonomy promotion tracking,
+  5 journaled cross-app playbooks, and SHA-256 tamper-evident receipts.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [hydra, autopilot, ops, morning-brief, decision-card, receipts, trust-tiers, occupysaas]
+tool_modules: []
+entitlements: []

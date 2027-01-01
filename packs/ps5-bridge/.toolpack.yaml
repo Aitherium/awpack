@@ -14,4 +14,4 @@ mcp_tools:
 tool_modules:
   - ps5_bridge_pack
 entitlements: ["aither_pass"]
-tier: professional
+tier: pro

@@ -1,0 +1,15 @@
+id: hydra-triage
+name: Hydra Autonomous Triage & Fix Loop Pack
+version: 0.1.0
+description: >-
+  Closed-loop Hydra Autonomous Triage & Fix workflow pack connecting Servidora
+  (security@) and Greetwell (support@) through untrusted-input quarantine,
+  Sophidora KB / DataWell lookup, isolated sandbox reproduction, Gidora bug
+  tracking, Aither Fusion sovereign patching, fail-closed awzeal_microsec +
+  Ignis verification gates, and mandatory awdesk Decision Cards.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [hydra, triage, servidora, greetwell, gidora, sophidora, fusion, microsec, decision-card, occupysaas]
+tool_modules: []
+entitlements: []

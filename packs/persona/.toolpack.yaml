@@ -1,0 +1,17 @@
+id: persona
+name: Persona — Desktop VRM Avatar & Fairies Bridge
+version: 0.1.0
+description: >-
+  Control a local AitherOS Desk / Persona VRM avatar and fairy companions over
+  the loopback HTTP bridge (:47931): inspect liveness & stage status, trigger
+  animations, switch roster characters, update voice/speaking state, stream
+  audio levels, and toggle microphone/output mute indicators.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [persona, avatar, vrm, fairies, awdesk, voice, desktop]
+mcp_tools:
+  - "persona_*"
+# Empty -> ToolPackLoader file-loads __init__.py and calls register(registry).
+tool_modules: []
+entitlements: []

@@ -1,14 +1,5 @@
-schema: aither.pack/v2
-kind: toolpack
 id: core-workspace
-name: Aither Core-8 Workspace Pack
 version: 0.1.0
-description: >-
-  Unified first-party Core-8 Workspace tool pack for awdk, awsh, awcopilot, and
-  MCP agents over OS/Desk (awdesk), Browser (Obscura), Docs (AitherOne),
-  Files & Sync (AitherStrata + AitherDrive), Calendar/Time, Mail (AitherMail),
-  Messenger (AitherRoom), Native AI & Company Brain/Ontology (AitherNexus +
-  awbrain + awm), and Virtual Phone Twin, with fail-closed Decision Card write gates.
 summary: >-
   Unified first-party Core-8 Workspace tool pack for awdk, awsh, awcopilot, and
   MCP agents over OS/Desk (awdesk), Browser (Obscura), Docs (AitherOne),

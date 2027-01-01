@@ -30,9 +30,7 @@ bead.
 ```bash
 pip install awdk httpx
 adk login
-adk pack build ./awpack/packs/bead-space -o ./dist
-adk pack install ./dist/bead-space-0.2.0.tar.gz
-adk pack enable bead-space
+adk pack install ./awpack/packs/bead-space
 ```
 
 `AITHER_BEADSPACE_URL` points the tools at another host (default `https://api.aitherium.com`).
@@ -53,3 +51,14 @@ This pack's code is proprietary (Aitherium). The renderer is a port of Bead Spac
 `AitherOS/apps/packages/bead-space`, with the upstream licence and a NOTICE that
 describes what changed. The sprites are Kenney's Simple Space pack (CC0). This pack is
 not affiliated with or endorsed by Bead Space's author.
+
+## Surface Integration & Packaging
+
+- Every tool returns `mobile_deep_link` (`aither://beadspace`), `desktop_extension` (`bead-space`), `beadspace_url` (API base), and `web_url` (`AITHER_BEADSPACE_WEB_URL`, default `https://app.aitherium.com/?app=bead-space`).
+- Validate, build, install, and enable locally with:
+  ```bash
+  adk pack validate ./awpack/packs/bead-space
+  adk pack build ./awpack/packs/bead-space -o ./dist
+  adk pack install ./dist/bead-space-0.2.0.tar.gz
+  adk pack enable bead-space
+  ```

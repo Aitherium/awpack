@@ -1,0 +1,64 @@
+schema: aither.pack/v2
+kind: toolpack
+id: greetwell
+name: Greetwell Sovereign Support Desk Pack
+version: 0.1.0
+description: >-
+  Run Greetwell (Apache-2.0 OccupySaaS Intercom-compatible customer support
+  inbox, website chat widget, tickets, and help center on Go + PostgreSQL 18)
+  with ZeroAuthy OIDC SSO, plus 7 stdlib-only tools covering conversation
+  listing/detail, Decision-Card-gated replies/notes, Servidora/Gidora ticket
+  escalation, Help Center search & Sophidora KB sync, website widget config,
+  and tags/segments management.
+summary: >-
+  Sovereign Greetwell (OccupySaaS Intercom replacement) pack: shared inbox
+  conversations, Decision-Card-gated replies & Servidora/Gidora escalations,
+  Help Center + Sophidora sync, widget config, and tags/segments.
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  # Source & docs (Apache-2.0): https://github.com/occupysaas/greetwell
+  git clone https://github.com/occupysaas/greetwell
+  cd greetwell
+  docker compose up -d --build
+  docker compose run --rm greetwell add-user \
+    -email admin@example.com -name "Admin" -admin
+
+  # Verify health:
+  curl -fsS http://127.0.0.1:8080/healthz
+
+  # Validate & install agent tools:
+  adk pack validate --first-party ./awpack/packs/greetwell
+  adk pack build ./awpack/packs/greetwell -o ./dist
+  adk pack install ./dist/greetwell-0.1.0.tar.gz
+  adk pack enable greetwell
+needs: []
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - greetwell_list_conversations
+  - greetwell_get_conversation
+  - greetwell_reply_conversation
+  - greetwell_escalate_ticket
+  - greetwell_help_center_search
+  - greetwell_widget_config
+  - greetwell_manage_tags_segments
+status: preview
+licence: Apache-2.0
+reason: >-
+  Third-party clean-room customer support platform from the OccupySaaS
+  community (Apache-2.0), paired with first-party Decision-Card-gated support
+  tools. Never vendors upstream binaries or claims Intercom affiliation.
+tags:
+  - support
+  - intercom
+  - greetwell
+  - inbox
+  - help-center
+  - occupysaas
+  - oidc
+  - zeroauthy
+  - decision-card

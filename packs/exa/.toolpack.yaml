@@ -1,0 +1,14 @@
+id: exa
+name: Exa Agentic Web Search & Deep Research
+version: 0.1.0
+description: >-
+  Canonical Exa API tool pack (exa-py) for agentic web search, known-URL
+  content extraction, and async multi-step Deep Research with citations.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [exa, search, web-search, deep-research, agent-api, openaw, zdr]
+mcp_tools:
+  - "exa_*"
+tool_modules: []
+entitlements: []

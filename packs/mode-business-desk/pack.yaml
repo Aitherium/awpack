@@ -6,11 +6,14 @@ version: 0.1.0
 description: >-
   Task Engineering Business Desk operating mode composing openaw, SMB Field
   Kit (smb-ops-desk, smb-lead-response, smb-order-intake, smb-invoicing,
-  smb-customer-followup), salescompel, zeroauthy, aither-mail-calendar,
-  aither-brain-mcp, and secure-mcp with morning-brief and workflow planners.
+  smb-customer-followup), salescompel, servidora, sophidora, greetwell,
+  datawell, zeroauthy, aither-mail-calendar, aither-brain-mcp, and secure-mcp
+  with morning-brief and workflow planners.
 summary: >-
-  Business Desk operating mode meta-bundle: CRM, mail/calendar Decision Cards,
-  SMB Field Kit ops, AitherOne docs, and local zero-egress brain.
+  Business Desk operating mode meta-bundle: CRM, ITSM (Servidora), team wiki
+  (Sophidora), support desk (Greetwell), lakehouse analytics (DataWell),
+  mail/calendar Decision Cards, SMB Field Kit ops, AitherOne docs, and local
+  zero-egress brain.
 category: tool_packs
 tier: free
 author: Aitherium
@@ -28,6 +31,10 @@ needs:
   - smb-invoicing
   - smb-customer-followup
   - salescompel
+  - servidora
+  - sophidora
+  - greetwell
+  - datawell
   - zeroauthy
   - aither-mail-calendar
   - aither-brain-mcp
@@ -41,4 +48,4 @@ tools:
   - business_desk_workflow_plan
 status: preview
 licence: Apache-2.0
-tags: [mode, business-desk, crm, smb, mail, calendar, task-engineering]
+tags: [mode, business-desk, crm, itsm, wiki, support, lakehouse, servidora, sophidora, greetwell, datawell, smb, mail, calendar, task-engineering]

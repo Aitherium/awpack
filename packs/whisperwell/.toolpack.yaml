@@ -1,0 +1,13 @@
+id: whisperwell
+name: Whisperwell Sovereign Team Chat Pack
+version: 0.1.0
+description: >-
+  Stdlib-only Zulip /api/v1/* team chat tools for Whisperwell, AitherRelayZulip,
+  openaw.org Workspaces, and upstream Zulip with Decision-Card-gated sends,
+  broadcasts, and stream creation plus SSRF and no-redirect guards.
+category: tool_packs
+tier: free
+author: Aitherium
+tags: [chat, zulip, whisperwell, relay, openaw, occupysaas, oidc, zeroauthy, decision-card]
+tool_modules: []
+entitlements: []

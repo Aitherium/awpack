@@ -1,0 +1,55 @@
+schema: aither.pack/v2
+kind: toolpack
+id: gidora
+name: Gidora Sovereign Issue Tracker Pack
+version: 0.1.0
+description: >-
+  Run Gidora (Apache-2.0 OccupySaaS Jira Cloud REST-compatible issue tracker)
+  from its pinned container image with ZeroAuthy OIDC SSO, plus stdlib-only
+  Decision-Card-gated issue drafting, local/live issue listing, constant-time
+  HMAC-SHA256 webhook verification, and Podman Quadlet rendering.
+summary: >-
+  Sovereign Gidora (OccupySaaS Jira replacement) pack: Decision-Card-gated
+  issue tools, HMAC-SHA256 webhook verification, and Podman Quadlet + ZeroAuthy
+  OIDC templates.
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  # Source & docs (Apache-2.0): https://github.com/occupysaas/gidora
+  # Pinned OccupySaaS 0.1.0-rc1 release image:
+  docker run -d --name gidora -p 127.0.0.1:8080:8080 \
+    -e GIDORA_ADDR=:8080 \
+    -e GIDORA_DATABASE_URL="postgres://gidora:<PASSWORD>@127.0.0.1:5432/gidora" \
+    -e GIDORA_URL="https://gidora.example.com" \
+    -e GIDORA_OIDC_ISSUER="https://acme.auth.example.com/" \
+    -e GIDORA_OIDC_CLIENT_ID="<CLIENT_ID>" \
+    -e GIDORA_OIDC_CLIENT_SECRET="<CLIENT_SECRET>" \
+    -e GIDORA_OIDC_NAME="ZeroAuthy SSO" \
+    ghcr.io/occupysaas/gidora:sha256-4c819953a3aef65f2ffcd8b9b8f7db86c7bb75e28e2d7cb5575233232281fc5e
+
+  # Create first admin user:
+  docker exec -it gidora /gidora add-user -email admin@example.com -name "Admin" -admin
+
+  # Validate & install agent tools:
+  adk pack validate --first-party ./awpack/packs/gidora
+  adk pack build ./awpack/packs/gidora -o ./dist
+  adk pack install ./dist/gidora-0.1.0.tar.gz
+  adk pack enable gidora
+needs: []
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - gidora_list_issues
+  - gidora_issue_draft
+  - gidora_verify_webhook_signature
+  - gidora_quadlet_render
+status: preview
+licence: Apache-2.0
+reason: >-
+  Third-party product from the OccupySaaS community (Apache-2.0), paired with
+  first-party Decision-Card-gated issue tracker tools. Never vendors upstream
+  binaries or claims hosting/trademark rights.
+tags: [issues, jira, gidora, occupysaas, oidc, zeroauthy, webhook, quadlet, decision-card]

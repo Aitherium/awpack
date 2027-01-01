@@ -1,14 +1,15 @@
 [build-system]
-requires = ["setuptools>=65.0"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "awpack"
-version = "0.1.1"
+version = "0.1.2"
 description = "Install and manage agent packs from the shelf"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "LicenseRef-MITNC-1.0"}
+license = "LicenseRef-MITNC-1.0"
+license-files = ["LICENSE"]
 authors = [{name = "AitherOS Contributors"}]
 
 dependencies = []
@@ -21,8 +22,7 @@ awpack = "awpack.cli:main"
 
 # The shelf ships INSIDE the wheel as `awpack/packs/**` (w1b-19-05): the source
 # tree keeps packs/ at the project root, and package-dir maps it under the
-# package so `pip install "git+https://github.com/Aitherium/awpack.git" && awpack list`
-# (not yet published on PyPI) finds the same packs a clone does.
+# package so `pip install awpack && awpack list` finds the same packs a clone does.
 [tool.setuptools]
 packages = ["awpack", "awpack.packs"]
 
@@ -31,6 +31,3 @@ packages = ["awpack", "awpack.packs"]
 
 [tool.setuptools.package-data]
 "awpack.packs" = ["**/*"]
-
-[tool.pytest.ini_options]
-addopts = ["--import-mode=importlib"]

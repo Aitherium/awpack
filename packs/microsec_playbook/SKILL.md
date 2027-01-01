@@ -22,7 +22,7 @@ Install and enable both official tool packs through the native `adk pack` lifecy
 
 ```bash
 # 1. Install the awpatch brick (CLI + Python engine)
-pip install awpatch  # or from a local brick checkout
+pip install -e AitherOS/packages/awpatch
 
 # 2. Validate, load-test, build, sign, verify, install, and enable both official awpacks
 adk pack validate packs/awpatch
@@ -44,7 +44,7 @@ cryptographic, binary-header, or approval-gate violations.
 ### Phase 1: Preflight Audit (`microsec_playbook_preflight` — v0.2.1 Honest Degraded-Lane Reporting)
 
 Call `microsec_playbook_preflight()` (read-only) to audit:
-- Local and configured remote AitherMesh inference lanes (loopback `:8126` default + optional `AITHER_MICROSEC_LLM_LANES`) with per-lane `latency_ms` and explicit `primary_remote` vs `local_failover` role classification. **Honesty invariant (v0.2.0+):** preflight NEVER returns `ok: true, gaps: []` when configured primary remote lanes are dead — it surfaces `degraded: true`, `spark_primary_ok: false`, `failover_active: true`, `down_lanes`, `warnings`, and `gaps`.
+- Local GPU and DGX Spark AitherMesh inference lanes (`:8124`, `:8131`, `:8126`) with per-lane `latency_ms` and explicit `primary_spark` vs `local_failover` role classification. **Honesty invariant (v0.2.0+):** preflight NEVER returns `ok: true, gaps: []` when primary DGX Spark lanes (`:8124`/`:8131`) are dead — it surfaces `degraded: true`, `spark_primary_ok: false`, `failover_active: true`, `down_lanes`, `warnings`, and `gaps`.
 - Freestanding compiler toolchain (`clang`, `wasm-ld`, `node`) and canonical `awzeal_microsec.c`
 - Installed `/usr/local/bin/awzeal_microsec` ELF64 static headers (`PT_INTERP` and `PT_DYNAMIC` absent)
 - Live `:8240` `AitherThreatFeed` (`/agents/microsec-soc-sweep/patches/signed`, `/deployments`)
@@ -78,7 +78,7 @@ Hard pass gates checked automatically by the tool:
    - `awpatch_status()` confirms `mode` (`audit` vs `enforce`), active rule count, and per-host convergence
    - `awpatch_export_awpack(output_dir="/var/lib/aither/awpack/bundles")` packages verified rules into a signed `.awpack` + `awpack` `repo-index.json` for fleet endpoints.
 
-**Hard `prod` safety invariant:** `prod` hosts (e.g., `AITHER_PROD_TARGET` / `prod-host`, `approval_required: true`)
+**Hard `prod` safety invariant:** `prod` hosts (e.g., `prod-node-01`, `approval_required: true`)
 are NEVER mutated autonomously. Promotion to `prod` requires explicit `include_prod=True`,
 `prod_approved=True`, and a human `awdesk` Decision Card ID (`approval_card_id`) via `awpatch_apply`.
 
@@ -88,9 +88,9 @@ Call `microsec_playbook_verify_e2e()` and require `ok == true` across all 6 gate
 1. **ELF Triage + Merkle Root:** Live execution of `/usr/local/bin/awzeal_microsec` on 3 adversarial threats with independent Python SHA-256 verification and Merkle root.
 2. **Canonical Sealed Directory Integrity:** `awseal verify /etc/aither/microsec-rules --key <pubkey>` exits `0` with `signature_ok=true`, `content_ok=true`, `key_trusted=true`, and **empty diff** (unsealed runtime mode MUST live outside the sealed dir at sibling `/etc/aither/microsec-rules.mode.json`).
 3. **1-Byte Tamper Fail-Closed:** Mutating 1 byte in `files_raw` AND flipping 1 hex nibble in `awseal.signature` on the live `:8240` bundle BOTH fail closed (`ok == false`).
-4. **Prod Guard Fail-Closed:** `prod-host` (or `AITHER_PROD_TARGET`) without approval card returns `status == "awaiting_prod_approval"`.
-5. **Optional ShadowBroker Remote Check:** When `AITHER_SHADOWBROKER_URL` (or `shadowbroker_url`) is configured, `GET $AITHER_SHADOWBROKER_URL/api/microsec/status` returns HTTP `200` with `elf_static_zero_libc == true`; when unset, skipped cleanly for local E2E runs.
-6. **Live Tier-2 Inference Health & Latency Gate (Gate 6):** Probes configured primary remote lanes (`AITHER_MICROSEC_LLM_LANES`) and local `:8126` `/health` + `/v1/models` plus executes a timed `/v1/chat/completions` probe (`max_tokens=8`, `enable_thinking=False`, `X-Priority: critical`). NEVER reports `ok: true` with empty gaps when configured primary remote lanes are dead (`degraded: true` and explicit `warnings`/`gaps` are surfaced; pass `require_spark_primary=False` only to explicitly assert healthy failover latency while keeping `degraded: true` visible).
+4. **Prod Guard Fail-Closed:** `prod-node-01` without approval card returns `status == "awaiting_prod_approval"`.
+5. **ShadowBroker Live 200:** `GET https://shadowbroker.aitherium.com/api/microsec/status` returns HTTP `200` with `elf_static_zero_libc == true`.
+6. **Live Tier-2 Inference Health & Latency Gate (Gate 6):** Probes primary DGX Spark (`:8124`/`:8131`) and local failover (`:8126`) `/health` + `/v1/models` plus executes a timed `/v1/chat/completions` probe (`max_tokens=8`, `enable_thinking=False`, `X-Priority: critical`). NEVER reports `ok: true` with empty gaps when primary Spark lanes are dead (`degraded: true` and explicit `warnings`/`gaps` are surfaced; pass `require_spark_primary=False` only to explicitly assert healthy failover latency while keeping `degraded: true` visible).
 
 ### Phase 5: Hugging Face Release Staging & B2 Gate (`microsec_playbook_stage_hf`)
 
@@ -106,8 +106,8 @@ Call `microsec_playbook_stage_hf(staging_dir="<path>", execute_upload=False)` to
 - **Swarm100K (105,000 Isolated Zero-Libc Agents, 4 Planes):** [swarm100k.agentvs.ai](https://swarm100k.agentvs.ai/) · [Public 50-Shard GHA #49527253768](https://github.com/Aitherium/awrun/actions/runs/49527253768)
 - **Reproducible 7-Pillar Head-to-Head Benchmark (`Z1` vs `B1` vs `B2`):** [agentvs.ai/secbench](https://agentvs.ai/secbench)
 - **Swarm10K Receipts Explorer & White-Label Microsite:** [swarm10k.agentvs.ai](https://swarm10k.agentvs.ai/) · [swarm10k.a30.run](https://swarm10k.a30.run/) · [a30.sh/microsec](https://a30.sh/microsec)
-- **Optional ShadowBroker OSINT Swarm:** Configure via `AITHER_SHADOWBROKER_URL` when running against a hosted ShadowBroker instance
-- **Hugging Face Runtime, 11,068 Receipts Dataset & Flagship 128E Model:** [Aitherium/awzeal-microsec](https://huggingface.co/Aitherium/awzeal-microsec) · [Aitherium/awzeal-microsec-11068-receipts](https://huggingface.co/datasets/Aitherium/awzeal-microsec-11068-receipts) · [Aitherium/AitherZeal-35B-v2-PTQ1_0-MoTE](https://huggingface.co/Aitherium/AitherZeal-35B-v2-PTQ1_0-MoTE)
+- **Live ShadowBroker OSINT Swarm:** [shadowbroker.aitherium.com](https://shadowbroker.aitherium.com/)
+- **Hugging Face Runtime, 11,068 Receipts Dataset & Flagship 128E Model:** [Aitherium/awzeal-microsec](https://huggingface.co/Aitherium/awzeal-microsec) · [Aitherium/awzeal-microsec-11068-receipts](https://huggingface.co/datasets/Aitherium/awzeal-microsec-11068-receipts) · [Aitherium/AitherZeal-35B-Orchestrator-v2-PTQ1_0-MoTE](https://huggingface.co/Aitherium/AitherZeal-35B-Orchestrator-v2-PTQ1_0-MoTE)
 - **Open-Source Packs, Runner & OEM Swarm CI:** [Aitherium/awpack](https://github.com/Aitherium/awpack) · [Aitherium/awrun](https://github.com/Aitherium/awrun) · [Aitherium/awnix GHA #49527733426](https://github.com/Aitherium/awnix/actions/runs/49527733426)
 
 ## Troubleshooting
@@ -117,5 +117,5 @@ Call `microsec_playbook_stage_hf(staging_dir="<path>", execute_upload=False)` to
 | `awseal verify /etc/aither/microsec-rules` reports `diff.added: ["mode.json"]` | Unsealed runtime metadata written inside the sealed policy dir | Move runtime mode/state to sibling `/etc/aither/microsec-rules.mode.json` and re-deploy via `:8240` or `awpatch_apply` |
 | `adk pack validate` fails with `PKA003` or `PKA008` | Reserved namespace (`aither`/`adk`/`awdk`) or secret-shaped literal | Use non-reserved pack ID (`awpatch`, `microsec_playbook`) and move all credentials to env/vault |
 | `microsec_playbook_build_runtime` fails on `wasm32` | `wasm-ld` (`lld`) package missing | Install `lld` / `clang` and re-run `microsec_playbook_build_runtime` |
-| `awpatch_apply` returns `awaiting_prod_approval` | `prod` target (`prod-host`) requested without human Decision Card | Raise a Decision Card (`adk decide ask`) and re-run with `include_prod=True, prod_approved=True, approval_card_id="<id>"` |
+| `awpatch_apply` returns `awaiting_prod_approval` | `prod` target (`prod-node-01`) requested without human Decision Card | Raise a Decision Card (`adk decide ask`) and re-run with `include_prod=True, prod_approved=True, approval_card_id="<id>"` |
 | `microsec_playbook_stage_hf` returns `blocked_b2_approval_required` | Public HF upload attempted without B2 sign-off | Keep `execute_upload=False` during staging and obtain explicit B2 Decision Card approval before publishing |

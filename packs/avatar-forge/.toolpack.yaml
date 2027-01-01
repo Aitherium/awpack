@@ -1,0 +1,44 @@
+id: avatar-forge
+name: Avatar Forge
+version: 0.1.0
+description: >-
+  First-party AitherOS Avatar Forge tool pack backed by AitherAvatars
+  (AITHER_AVATARS_URL, default https://app.aitherium.com/api/avatars): list
+  parametric VRM 1.0 templates and pricing, forge custom 3D avatars from a
+  prompt or reference image, poll job progress with QA and awseal provenance
+  receipts, debut live on live.agentvs.ai, and verify local .vrm files offline
+  at $0.
+category: tool_packs
+tier: free
+author: Aitherium
+icon: sparkles
+tags:
+  - avatar-forge
+  - vrm
+  - vrm1
+  - 3d
+  - blender
+  - three-vrm
+  - live-stage
+  - awseal
+  - mcp
+persona: persona.md
+mcp_tools:
+  - "avatar_forge_catalog"
+  - "avatar_forge_create"
+  - "avatar_forge_status"
+  - "avatar_forge_debut_live"
+  - "avatar_forge_verify_local"
+tool_modules: []
+entitlements: []
+skills: []
+persona_fragments:
+  - >-
+    You have the Aither Avatar Forge tools (avatar_forge_catalog,
+    avatar_forge_create, avatar_forge_status, avatar_forge_debut_live,
+    avatar_forge_verify_local). Always inspect templates via
+    avatar_forge_catalog before constructing custom specs, keep all forged
+    avatars strictly general-rated, prefer avatar_forge_verify_local for $0
+    offline VRM 1.0 GLB/humanoid/SHA-256 verification before publishing, and
+    never print or log bearer tokens from ~/.aither/auth.json or
+    AITHER_API_TOKEN.

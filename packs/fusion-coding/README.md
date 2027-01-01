@@ -10,6 +10,9 @@ First-party AitherOS agent tool pack for multi-tier sovereign code execution and
 | `fusion_coding_policy` | `GET`/`PUT /v1/fusion/policy`, `GET /v1/fusion/presets` | Inspect or switch the tenant/workspace preset (`sovereign`, `balanced`, `max`) and list available presets + cost benchmarks. |
 | `fusion_coding_usage` | `GET /v1/fusion/usage` | Report live tier token counts, USD spend, remaining daily cap, and savings vs Copilot/Opus baselines. |
 | `fusion_coding_deliver` | `openaw_business_pipeline` | Execute the unified `zeroauthy` -> `SalesCompel` -> `openaw.org` -> `Fusion` delivery pipeline. |
+| `fusion_coding_awzeal_status` | `GET :8126`, `:8124`, `:8131 /health` | Probe live awzeal local inference lanes (RTX 5090 `:8126`, DGX Spark `:8124`, Spark Bonsai `:8131`) and Router (`:8150`). |
+| `fusion_coding_autoscale` | `GET`/`POST /v1/fusion/autoscale` | Inspect or configure Fusion autoscale between Free Self-Hosted (`$0`) and Metered Cloud Burst modes. |
+| `fusion_coding_subworld` | `POST /v1/fusion/subworld/provision` | Provision an isolated multi-tenant Sub-World with routing policy and a signed `CapabilityToken`. |
 
 ## Configuration
 

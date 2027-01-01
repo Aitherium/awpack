@@ -1,0 +1,25 @@
+id: serenehr
+name: SereneHR Sovereign HRIS Pack
+version: 0.1.0
+description: >-
+  Run SereneHR (Apache-2.0 OccupySaaS BambooHR-compatible HRIS) with ZeroAuthy
+  OIDC SSO and PostgreSQL 18, plus stdlib-only employee directory, time-off
+  balances/requests, Decision-Card-gated approvals, cross-suite onboarding
+  (SignXLine + Servidora W1), and Podman Quadlet rendering.
+category: tool_packs
+tier: free
+author: Aitherium
+tags:
+  - hr
+  - hris
+  - bamboohr
+  - serenehr
+  - occupysaas
+  - onboarding
+  - time-off
+  - oidc
+  - zeroauthy
+  - quadlet
+  - decision-card
+tool_modules: []
+entitlements: []

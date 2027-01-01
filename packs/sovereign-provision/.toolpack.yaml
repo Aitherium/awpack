@@ -1,0 +1,13 @@
+schema_version: 1
+name: sovereign-provision
+version: 0.1.0
+entry_point: __init__.py
+description: >-
+  Plan, Decision-Card-gate, deploy, and health-verify sovereign openAW Enterprise,
+  AitherOS Business, UpRizeOS Enterprise, FAIRIES HPC, and Company Brain instances.
+requires:
+  python: ">=3.10"
+permissions:
+  network:
+    - "https://api.aitherium.com"
+    - "https://127.0.0.1:8101"

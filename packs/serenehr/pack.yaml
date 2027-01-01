@@ -1,0 +1,64 @@
+schema: aither.pack/v2
+kind: toolpack
+id: serenehr
+name: SereneHR Sovereign HRIS Pack
+version: 0.1.0
+description: >-
+  Run SereneHR (Apache-2.0 OccupySaaS BambooHR-compatible HRIS) with ZeroAuthy
+  OIDC SSO and PostgreSQL 18, plus stdlib-only employee directory, employee
+  profile, time-off balance/request queries, Decision-Card-gated time-off
+  approvals, cross-suite employee onboarding triggers (SignXLine + Servidora
+  W1 IT onboarding), and Podman Quadlet rendering.
+summary: >-
+  Sovereign SereneHR (OccupySaaS BambooHR replacement) pack: directory,
+  time-off balances/requests, Decision-Card-gated approvals & onboarding
+  (SignXLine + Servidora W1), and Podman Quadlet + ZeroAuthy OIDC templates.
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  # Source & docs (Apache-2.0): https://github.com/occupysaas/serenehr
+  git clone https://github.com/occupysaas/serenehr
+  cd serenehr
+  docker compose up -d --build
+  docker compose run --rm serenehr add-user \
+    -email admin@example.com -name "Admin" -admin
+
+  # Verify health:
+  curl -fsS http://127.0.0.1:8080/healthz
+
+  # Validate & install agent tools:
+  adk pack validate --first-party ./awpack/packs/serenehr
+  adk pack build ./awpack/packs/serenehr -o ./dist
+  adk pack install ./dist/serenehr-0.1.0.tar.gz
+  adk pack enable serenehr
+needs: []
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - serenehr_directory
+  - serenehr_employee_get
+  - serenehr_time_off_query
+  - serenehr_time_off_decision
+  - serenehr_employee_onboard
+  - serenehr_quadlet_render
+status: preview
+licence: Apache-2.0
+reason: >-
+  Third-party clean-room HRIS from the OccupySaaS community (Apache-2.0),
+  paired with first-party Decision-Card-gated HR and onboarding tools. Never
+  vendors upstream binaries or claims BambooHR affiliation or trademark rights.
+tags:
+  - hr
+  - hris
+  - bamboohr
+  - serenehr
+  - occupysaas
+  - onboarding
+  - time-off
+  - oidc
+  - zeroauthy
+  - quadlet
+  - decision-card

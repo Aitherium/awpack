@@ -1,0 +1,27 @@
+id: avatar-forge
+version: 0.1.0
+summary: >-
+  First-party AitherOS Avatar Forge tool pack backed by AitherAvatars (:8368 /
+  app.aitherium.com/api/avatars): browse parametric VRM 1.0 templates and
+  pricing, submit custom 3D avatar forge jobs from a prompt or reference photo,
+  poll build progress and Ed25519 awseal receipts, 1-click debut to
+  live.agentvs.ai, and run offline $0 VRM 1.0 GLB + humanoid verification.
+runtime: awdk>=3.8.0
+install: |
+  adk pack validate awpack/packs/avatar-forge
+  adk pack dev awpack/packs/avatar-forge
+  adk pack build awpack/packs/avatar-forge -o ./dist
+  adk pack install ./dist/avatar-forge-0.1.0.tar.gz
+  adk pack enable avatar-forge
+needs: []
+extras: []
+tools:
+  - avatar_forge_catalog
+  - avatar_forge_create
+  - avatar_forge_status
+  - avatar_forge_debut_live
+  - avatar_forge_verify_local
+status: published
+licence: Apache-2.0
+tier: free
+entitlements: []

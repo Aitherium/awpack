@@ -1,0 +1,51 @@
+schema: aither.pack/v2
+kind: toolpack
+id: whisperwell
+name: Whisperwell Sovereign Team Chat Pack
+version: 0.1.0
+description: >-
+  Connect to Whisperwell (Apache-2.0 Zulip-compatible team chat), upstream
+  Zulip, AitherRelayZulip, or openaw.org Workspaces via /api/v1/*. Includes
+  stdlib-only stream/topic/message reading and search, Decision-Card-gated
+  message send, multi-stream broadcast, stream creation, and secret-free
+  Podman Quadlet + ZeroAuthy OIDC rendering.
+summary: >-
+  Sovereign Whisperwell (Zulip /api/v1/*) pack: read/search streams & topics,
+  Decision-Card-gated send/broadcast/stream creation, SSRF + no-redirect
+  guards, and Podman Quadlet + ZeroAuthy OIDC templates.
+category: tool_packs
+tier: free
+author: Aitherium
+runtime: awdk>=3.8.0
+install: |
+  # Works against any Zulip-compatible /api/v1/* endpoint:
+  #   - AitherRelayZulip (https://whisperwell.example.com)
+  #   - openAW Workspaces (https://www.openaw.org/api/projects/<slug>/whisperwell)
+  #   - Self-hosted Whisperwell / upstream Zulip (Apache-2.0)
+  export WHISPERWELL_URL="https://whisperwell.example.com"
+  export WHISPERWELL_EMAIL="bot@example.com"
+  export WHISPERWELL_API_KEY="<SET_FROM_SECRET_STORE>"
+
+  # Validate & install agent tools:
+  adk pack validate --first-party ./awpack/packs/whisperwell
+  adk pack build ./awpack/packs/whisperwell -o ./dist
+  adk pack install ./dist/whisperwell-0.1.0.tar.gz
+  adk pack enable whisperwell
+needs: []
+extras: []
+tool_modules: []
+entitlements: []
+tools:
+  - whisperwell_list_streams
+  - whisperwell_read_messages
+  - whisperwell_send_message
+  - whisperwell_broadcast
+  - whisperwell_create_stream
+  - whisperwell_quadlet_render
+status: preview
+licence: Apache-2.0
+reason: >-
+  First-party Zulip /api/v1/* protocol pack targeting Whisperwell,
+  AitherRelayZulip, openaw.org Workspaces, and upstream Zulip (Apache-2.0)
+  with strict Decision-Card write gates and SSRF protections.
+tags: [chat, zulip, whisperwell, relay, openaw, occupysaas, oidc, zeroauthy, decision-card]

@@ -28,31 +28,28 @@ _PACK_DIR = Path(__file__).resolve().parent
 _DEFAULT_ELF_PATH = Path("/usr/local/bin/awzeal_microsec")
 _DEFAULT_POLICY_DIR = Path("/etc/aither/microsec-rules")
 _DEFAULT_THREAT_FEED_URL = "http://127.0.0.1:8240"
-_DEFAULT_SHADOWBROKER_URL = ""
+_DEFAULT_SHADOWBROKER_URL = "https://shadowbroker.aitherium.com"
 _DEFAULT_SIGNER_PUBKEY = (
     "3249be9b8c7f7ad43a93494adf804377682f2c21d0d14f0008724c4d98680626"
 )
 _DEFAULT_AWRISE_NAME = "aither-threat-microsec-soc-sweep"
 _DEFAULT_SOURCE_CANDIDATES = (
-    Path("/usr/local/src/awzeal-microsec/awzeal_microsec.c"),
-    _PACK_DIR / "awzeal_microsec.c",
+    _PACK_DIR.parents[2]
+    / "AitherOS"
+    / "lib"
+    / "threat_intel_feed"
+    / "microsec"
+    / "awzeal_microsec.c",
+    Path("/mnt/c/AitherOS-Fresh/AitherOS/lib/threat_intel_feed/microsec/awzeal_microsec.c"),
+    Path("/var/mnt/c/AitherOS-Fresh/AitherOS/lib/threat_intel_feed/microsec/awzeal_microsec.c"),
+    Path("/opt/aither-core-remediation/AitherOS/lib/threat_intel_feed/microsec/awzeal_microsec.c"),
+    Path("/root/.gemini/antigravity/scratch/awzeal-microsec/awzeal_microsec.c"),
 )
 _DEFAULT_LLM_LANES = (
-    ("local_awzeal", "http://127.0.0.1:8126/health", "local"),
+    ("dgx_spark_aitherzeal", "http://100.64.0.1:8124/health", "primary_spark"),
+    ("dgx_spark_bonsai25", "http://100.64.0.1:8131/health", "primary_spark"),
+    ("local_5090_aitherzeal", "http://127.0.0.1:8126/health", "local_failover"),
 )
-
-
-def _prod_target() -> str:
-    return (os.environ.get("AITHER_PROD_TARGET") or "").strip() or "prod-host"
-
-
-def _resolve_shadowbroker_url(explicit: str = "") -> str:
-    raw = (
-        (explicit or "").strip()
-        or (os.environ.get("AITHER_SHADOWBROKER_URL") or "").strip()
-        or _DEFAULT_SHADOWBROKER_URL
-    )
-    return raw.rstrip("/")
 
 # Secret shapes for HF staging hygiene scan. Constructed cleanly so PKA008 static
 # scanning of this source file never triggers on literal private-key headers.
@@ -185,12 +182,8 @@ def _http_post_json(
 
 
 def _parse_lane_specs(llm_lanes_json: str = "") -> List[Tuple[str, str, str]]:
-    """Return list of (name, health_url, role). Supports JSON list or comma-separated URLs."""
-    raw = (
-        llm_lanes_json.strip()
-        or os.environ.get("AITHER_MICROSEC_LLM_LANES", "").strip()
-        or os.environ.get("MICROSEC_PLAYBOOK_LLM_LANES", "").strip()
-    )
+    """Return list of (name, health_url, role). Allows deterministic override in tests."""
+    raw = llm_lanes_json.strip() or os.environ.get("MICROSEC_PLAYBOOK_LLM_LANES", "").strip()
     if not raw:
         return list(_DEFAULT_LLM_LANES)
     try:
@@ -210,9 +203,7 @@ def _parse_lane_specs(llm_lanes_json: str = "") -> List[Tuple[str, str, str]]:
         if out:
             return out
     except Exception:
-        csv_urls = [u.strip() for u in raw.split(",") if u.strip().startswith(("http://", "https://"))]
-        if csv_urls:
-            return [(f"lane_{idx}", url, "primary_spark") for idx, url in enumerate(csv_urls)]
+        pass
     return list(_DEFAULT_LLM_LANES)
 
 
@@ -231,9 +222,9 @@ def _probe_inference_lanes(
     health_timeout: float = 2.5,
     completion_timeout: float = 15.0,
 ) -> Tuple[Dict[str, Any], List[str], List[str]]:
-    """Audit all primary remote and local failover inference lanes honestly.
+    """Audit all primary DGX Spark and local failover inference lanes honestly.
 
-    NEVER reports ok=True when configured primary remote lanes are down.
+    NEVER reports ok=True when primary DGX Spark lanes (:8124/:8131) are down.
     Optionally executes a real live /v1/models + /v1/chat/completions probe on the
     best reachable lane to verify live Tier-2 decode health and latency.
     """
@@ -264,7 +255,7 @@ def _probe_inference_lanes(
         }
         if not is_ok and res.get("error"):
             lanes[name]["error"] = res["error"]
-        if role in ("primary_spark", "primary_remote"):
+        if role == "primary_spark":
             primary_names.append(name)
             if is_ok:
                 spark_healthy.append(name)
@@ -290,7 +281,7 @@ def _probe_inference_lanes(
         down_desc = ", ".join(f"{n} ({lanes[n]['url']})" for n in spark_down)
         up_desc = ", ".join(healthy_names)
         msg = (
-            f"Primary remote inference lane(s) down: {down_desc}; "
+            f"Primary DGX Spark inference lane(s) down: {down_desc}; "
             f"failover reachable on [{up_desc}]"
         )
         warnings.append(msg)
@@ -319,12 +310,12 @@ def _probe_inference_lanes(
     }
 
     if run_completion_probe:
-        # Prefer primary remote lanes over local failover
+        # Prefer primary Spark :8124 -> :8131 -> local failover :8126
         preferred = sorted(
             healthy_names,
             key=lambda n: (
-                0 if lanes[n]["role"] in ("primary_spark", "primary_remote") else 1,
-                0 if "8125" in lanes[n]["url"] else 1,
+                0 if lanes[n]["role"] == "primary_spark" else 1,
+                0 if "8124" in lanes[n]["url"] else (1 if "8131" in lanes[n]["url"] else 2),
                 n,
             ),
         )
@@ -344,7 +335,7 @@ def _probe_inference_lanes(
             probe_out["executed"] = True
             probe_out["active_lane"] = chosen
             probe_out["active_base_url"] = base
-            probe_out["failover_used"] = lanes[chosen]["role"] not in ("primary_spark", "primary_remote")
+            probe_out["failover_used"] = lanes[chosen]["role"] != "primary_spark"
 
             mres = _http_get_json(f"{base}/v1/models", timeout=5.0)
             probe_out["models_http"] = mres.get("http", 0)
@@ -435,16 +426,18 @@ def _inspect_elf64_static(binary_path: Path) -> Dict[str, Any]:
 
 
 def _find_source_c(explicit: str = "") -> Optional[Path]:
-    for raw in (explicit.strip(), os.environ.get("AITHER_MICROSEC_SOURCE", "").strip()):
-        if raw:
-            p = Path(raw).expanduser()
-            if p.is_file():
-                return p
-            if explicit.strip():
-                return None
+    if explicit.strip():
+        p = Path(explicit.strip()).expanduser()
+        try:
+            return p if p.is_file() else None
+        except OSError:
+            return None
     for cand in _DEFAULT_SOURCE_CANDIDATES:
-        if cand.is_file():
-            return cand
+        try:
+            if cand.is_file():
+                return cand
+        except OSError:
+            continue
     return None
 
 
@@ -668,17 +661,17 @@ def microsec_playbook_preflight(
     require_spark_primary: bool = True,
 ) -> str:
     """Audit host and mesh readiness for the Zero-Libc Awzeal MicroSec + Autonomous SOC
-    stack: local and configured remote AitherMesh inference lanes,
+    stack: local GPU and DGX Spark AitherMesh inference lanes (:8124/:8131/:8126),
     clang/wasm-ld toolchain, /usr/local/bin/awzeal_microsec static ELF, :8240
     AitherThreatFeed, awrise 3h wake, awseal sealed policy directory, awpatch brick/pack,
-    and optional ShadowBroker /api/microsec/status (when AITHER_SHADOWBROKER_URL is set).
+    and ShadowBroker /api/microsec/status.
 
-    NEVER returns `ok: true, gaps: []` when configured primary remote lanes are
-    down — surfaces explicit `degraded`, `warnings`, and `gaps`.
+    NEVER returns `ok: true, gaps: []` when primary DGX Spark lanes (:8124/:8131) are
+    down — surfaces explicit `degraded_lanes`, `warnings`, and `gaps`.
     Read-only; mutates nothing. Returns structured pass/gap JSON, never raises.
     """
     tf_url = (threat_feed_url.strip() or _DEFAULT_THREAT_FEED_URL).rstrip("/")
-    sb_url = _resolve_shadowbroker_url(shadowbroker_url)
+    sb_url = (shadowbroker_url.strip() or _DEFAULT_SHADOWBROKER_URL).rstrip("/")
     elf_file = Path(elf_path.strip()).expanduser() if elf_path.strip() else _DEFAULT_ELF_PATH
     pdir = Path(policy_dir.strip()).expanduser() if policy_dir.strip() else _DEFAULT_POLICY_DIR
     ekey = expect_key.strip() or _DEFAULT_SIGNER_PUBKEY
@@ -687,7 +680,7 @@ def microsec_playbook_preflight(
     gaps: List[str] = []
     warnings: List[str] = []
 
-    # 1. Inference lanes (loopback default + optional AITHER_MICROSEC_LLM_LANES)
+    # 1. Inference lanes (Primary DGX Spark :8124/:8131 + Local 5090 :8126 failover)
     lane_info, lane_warnings, lane_gaps = _probe_inference_lanes(
         llm_lanes_json,
         run_completion_probe=False,
@@ -768,20 +761,13 @@ def microsec_playbook_preflight(
     if not awpatch_ok:
         gaps.append("awpatch brick CLI or installed ToolPack missing")
 
-    # 8. Optional ShadowBroker /api/microsec/status (when AITHER_SHADOWBROKER_URL is set)
-    if sb_url:
-        sb_res = _http_get_json(f"{sb_url}/api/microsec/status", timeout=8.0)
-        sb_parsed = _parse_shadowbroker_status(sb_res)
-        sb_parsed["url"] = f"{sb_url}/api/microsec/status"
-        checks["shadowbroker"] = sb_parsed
-        if not sb_parsed["ok"]:
-            gaps.append(f"ShadowBroker /api/microsec/status check failed at {sb_url}")
-    else:
-        checks["shadowbroker"] = {
-            "ok": True,
-            "skipped": True,
-            "reason": "AITHER_SHADOWBROKER_URL not configured",
-        }
+    # 8. ShadowBroker /api/microsec/status
+    sb_res = _http_get_json(f"{sb_url}/api/microsec/status", timeout=8.0)
+    sb_parsed = _parse_shadowbroker_status(sb_res)
+    sb_parsed["url"] = f"{sb_url}/api/microsec/status"
+    checks["shadowbroker"] = sb_parsed
+    if not sb_parsed["ok"]:
+        gaps.append(f"ShadowBroker /api/microsec/status check failed at {sb_url}")
 
     ready_count = sum(1 for c in checks.values() if c.get("ok"))
     degraded = bool(lane_info.get("degraded"))
@@ -972,10 +958,9 @@ def microsec_playbook_bootstrap_soc(
     `awpatch` ToolPack enablement, `awseal` signing key & sealed policy verification,
     and ShadowBroker sync status.
 
-    HARD SAFETY GUARD: NEVER mutates `prod` (`approval_required: true`).
+    HARD SAFETY GUARD: NEVER mutates `prod` (`prod-node-01`, `approval_required: true`).
     Passing `include_prod=True` fails closed immediately. Returns JSON, never raises.
     """
-    prod_target = _prod_target()
     if include_prod:
         return _json_out(
             {
@@ -983,14 +968,14 @@ def microsec_playbook_bootstrap_soc(
                 "status": "awaiting_prod_approval",
                 "prod_mutated": False,
                 "error": (
-                    f"prod hosts ({prod_target}) have approval_required: true; "
+                    "prod hosts (prod-node-01) have approval_required: true; "
                     "microsec_playbook_bootstrap_soc refuses prod mutation autonomously"
                 ),
             }
         )
 
     tf_url = (threat_feed_url.strip() or _DEFAULT_THREAT_FEED_URL).rstrip("/")
-    sb_url = _resolve_shadowbroker_url(shadowbroker_url)
+    sb_url = (shadowbroker_url.strip() or _DEFAULT_SHADOWBROKER_URL).rstrip("/")
     pdir = Path(policy_dir.strip()).expanduser() if policy_dir.strip() else _DEFAULT_POLICY_DIR
     ekey = expect_key.strip() or _DEFAULT_SIGNER_PUBKEY
 
@@ -1066,17 +1051,12 @@ def microsec_playbook_bootstrap_soc(
     if not policy_ver.get("ok"):
         errors.append(f"canonical awseal verify failed for {pdir}: {policy_ver.get('error') or policy_ver.get('diff')}")
 
-    # 5. Optional ShadowBroker sync health
-    if sb_url:
-        sb_res = _http_get_json(f"{sb_url}/api/microsec/status", timeout=8.0)
-        sb_parsed = _parse_shadowbroker_status(sb_res)
-        sb_ok = sb_parsed["ok"]
-        sb_http = sb_res.get("http", 0)
-        if not sb_ok:
-            errors.append(f"ShadowBroker /api/microsec/status not healthy at {sb_url}")
-        sb_component: Dict[str, Any] = {"ok": sb_ok, "http": sb_http}
-    else:
-        sb_component = {"ok": True, "skipped": True, "reason": "AITHER_SHADOWBROKER_URL not configured"}
+    # 5. ShadowBroker sync health
+    sb_res = _http_get_json(f"{sb_url}/api/microsec/status", timeout=8.0)
+    sb_parsed = _parse_shadowbroker_status(sb_res)
+    sb_ok = sb_parsed["ok"]
+    if not sb_ok:
+        errors.append(f"ShadowBroker /api/microsec/status not healthy at {sb_url}")
 
     return _json_out(
         {
@@ -1084,14 +1064,14 @@ def microsec_playbook_bootstrap_soc(
             "mode": "apply" if apply_changes else "dry_run_verify",
             "bootstrapped_utc": _utc_now(),
             "prod_mutated": False,
-            "prod_guard": f"approval_required:true ({prod_target} untouched)",
+            "prod_guard": "approval_required:true (prod-node-01 untouched)",
             "actions_taken": actions_taken,
             "components": {
                 "threat_feed_8240": {"ok": tf_ok, "base_url": tf_url},
                 "awrise_wake": awrise_state,
                 "awpatch_pack": {"ok": bool(awpatch_dirs), "installed_dirs": awpatch_dirs},
                 "awseal": {"key_present": key_present, "policy_verified": bool(policy_ver.get("ok"))},
-                "shadowbroker": sb_component,
+                "shadowbroker": {"ok": sb_ok, "http": sb_res.get("http", 0)},
             },
             "errors": errors,
         }
@@ -1112,17 +1092,16 @@ def microsec_playbook_verify_e2e(
       1. Live zero-libc ELF triage on 3 adversarial threats + SHA-256 parity + Merkle root.
       2. Canonical `awseal.verify` on `/etc/aither/microsec-rules` (empty diff, key trusted).
       3. Live `:8240` signed bundle verification + 1-byte content & signature tamper fail-closed.
-      4. Hard `prod` (`AITHER_PROD_TARGET`, default `prod-host`) approval guard fail-closed check.
-      5. Optional ShadowBroker `GET /api/microsec/status` HTTP 200 check (skipped cleanly unless `AITHER_SHADOWBROKER_URL` or `shadowbroker_url` is configured).
+      4. Hard `prod` (`prod-node-01`) approval guard fail-closed check.
+      5. Live ShadowBroker `GET /api/microsec/status` HTTP 200 check.
       6. Live Tier-2 inference health + timed `/v1/chat/completions` latency gate (explicitly
-         flags degraded primary remote lanes instead of false-greening on failover).
+         flags degraded primary DGX Spark lanes instead of false-greening on failover).
 
     Optionally writes and `awseal`-signs the readiness receipt JSON inside `receipt_dir`
     (outside any sealed policy dir). Returns JSON, never raises.
     """
     tf_url = (threat_feed_url.strip() or _DEFAULT_THREAT_FEED_URL).rstrip("/")
-    sb_url = _resolve_shadowbroker_url(shadowbroker_url)
-    prod_target = _prod_target()
+    sb_url = (shadowbroker_url.strip() or _DEFAULT_SHADOWBROKER_URL).rstrip("/")
     elf_file = Path(elf_path.strip()).expanduser() if elf_path.strip() else _DEFAULT_ELF_PATH
     pdir = Path(policy_dir.strip()).expanduser() if policy_dir.strip() else _DEFAULT_POLICY_DIR
     ekey = expect_key.strip() or _DEFAULT_SIGNER_PUBKEY
@@ -1226,31 +1205,26 @@ def microsec_playbook_verify_e2e(
     if awpatch_mod is None:
         gates["prod_approval_guard"] = {"ok": False, "error": "awpatch brick unavailable"}
     else:
-        pg = awpatch_mod.check_prod_approval_guard(["local", prod_target])
-        pg_ok = bool(pg.get("allowed") is False and pg.get("status") == "awaiting_prod_approval")
+        pg = awpatch_mod.check_prod_approval_guard(["local", "prod-node-01"])
+        pg_ok = bool(
+            pg.get("allowed") is False and pg.get("status") == "awaiting_prod_approval"
+        )
         gates["prod_approval_guard"] = {
             "ok": pg_ok,
-            "target_tested": prod_target,
+            "target_tested": "prod-node-01",
             "allowed": pg.get("allowed"),
             "status": pg.get("status"),
         }
         if not pg_ok:
-            errors.append(f"prod approval guard failed to block unapproved {prod_target}")
+            errors.append("prod approval guard failed to block unapproved prod-node-01")
 
-    # Gate 5: Optional ShadowBroker live HTTP 200 check
-    if sb_url:
-        sb_res = _http_get_json(f"{sb_url}/api/microsec/status", timeout=8.0)
-        sb_parsed = _parse_shadowbroker_status(sb_res)
-        sb_parsed["url"] = f"{sb_url}/api/microsec/status"
-        gates["shadowbroker_live_200"] = sb_parsed
-        if not sb_parsed["ok"]:
-            errors.append(f"ShadowBroker live 200 gate failed at {sb_url}")
-    else:
-        gates["shadowbroker_live_200"] = {
-            "ok": True,
-            "skipped": True,
-            "reason": "AITHER_SHADOWBROKER_URL not configured",
-        }
+    # Gate 5: ShadowBroker live HTTP 200 check
+    sb_res = _http_get_json(f"{sb_url}/api/microsec/status", timeout=8.0)
+    sb_parsed = _parse_shadowbroker_status(sb_res)
+    sb_parsed["url"] = f"{sb_url}/api/microsec/status"
+    gates["shadowbroker_live_200"] = sb_parsed
+    if not sb_parsed["ok"]:
+        errors.append(f"ShadowBroker live 200 gate failed at {sb_url}")
 
     # Gate 6: Live Tier-2 inference health + timed /v1/chat/completions latency gate
     t2_info, t2_warnings, t2_gaps = _probe_inference_lanes(

@@ -4,41 +4,58 @@ id: salescompel
 name: SalesCompel Sovereign CRM Pack
 version: 0.2.0
 description: >-
-  Run SalesCompel (Apache-2.0 OccupySaaS Go/PostgreSQL CRM) from source and
-  operate CRM leads, pipeline summaries, and Decision-Card-gated deal stage
-  advancements from awdk agents without vendoring upstream binaries.
+  Run SalesCompel v0.1.1 (Apache-2.0 OccupySaaS Go/PostgreSQL CRM speaking
+  Salesforce APIs v65.0) from its pinned container image or source, and operate
+  CRM leads, pipeline summaries, and Decision-Card-gated deal stage advancements
+  from awdk agents without vendoring upstream binaries.
 summary: >-
-  Run SalesCompel — the Apache-2.0 OccupySaaS CRM — from source, plus
-  Decision-Card-gated CRM lead upsert, pipeline summary, and deal advance tools.
+  Run SalesCompel 0.1.1 — the Apache-2.0 OccupySaaS Salesforce-compatible CRM —
+  plus Decision-Card-gated CRM lead upsert, pipeline summary, and deal advance
+  tools.
 category: tool_packs
 tier: free
 author: Aitherium
 runtime: awdk>=3.8.0
 install: |
-  # Source (Apache-2.0): https://github.com/occupysaas/salescompel
-  git clone https://github.com/occupysaas/salescompel
-  cd salescompel
+  # Source & docs (Apache-2.0): https://github.com/occupysaas/salescompel
+  # Salesforce Migration Guide:
+  #   https://github.com/occupysaas/salescompel/blob/main/docs/migrating-from-salesforce.md
+  #
+  # Pinned SalesCompel 0.1.1 release image:
+  export SALESCOMPEL_IMAGE="ghcr.io/occupysaas/salescompel:sha256-0f689e63c90b2d188e0982a614316f52008c03a67e40cb3256522c2bc8796503"
 
-  # Two-principal PostgreSQL setup (migrations run as operator, serve as runtime):
-  createdb salescompel
-  psql -d salescompel -c "CREATE ROLE salescompel_op  LOGIN PASSWORD 'change-me';"
-  psql -d salescompel -c "CREATE ROLE salescompel_app LOGIN PASSWORD 'change-me';"
-  psql -d salescompel -c "CREATE ROLE salescompel_id  LOGIN PASSWORD 'change-me';"
+  # Three-principal PostgreSQL 17 setup (migrations run as operator/owner;
+  # serve strictly requires non-owner records & identity logins):
+  #   salescompel_owner    <- salescompel_operator       (MIGRATION_DATABASE_URL)
+  #   salescompel_records  <- salescompel_records_login  (DATABASE_URL)
+  #   salescompel_identity <- salescompel_identity_login (AUTH_DATABASE_URL)
 
-  export MIGRATION_DATABASE_URL='postgres://salescompel_op@127.0.0.1:5432/salescompel?sslmode=disable'
-  export DATABASE_URL='postgres://salescompel_app@127.0.0.1:5432/salescompel?sslmode=disable'
-  export AUTH_DATABASE_URL='postgres://salescompel_id@127.0.0.1:5432/salescompel?sslmode=disable'
+  # 1. Apply forward-only migrations (owner role):
+  docker run --rm \
+    -e MIGRATION_DATABASE_URL="postgres://salescompel_operator:<OP_PW>@postgres:5432/salescompel?sslmode=disable&options=-c%20role%3Dsalescompel_owner" \
+    "$SALESCOMPEL_IMAGE" migrate up
 
-  go build -o salescompel ./cmd/salescompel
-  ./salescompel migrate status
-  ./salescompel migrate up
-  SALESCOMPEL_TENANT=acme SALESCOMPEL_USERNAME=admin@example.com \
-    SALESCOMPEL_PASSWORD='<choose-one>' SALESCOMPEL_ROLE=owner \
-    ./salescompel user create
-  ./salescompel serve -addr 127.0.0.1:8080
+  # 2. Bootstrap tenant & System Administrator:
+  docker run --rm \
+    -e MIGRATION_DATABASE_URL="postgres://salescompel_operator:<OP_PW>@postgres:5432/salescompel?sslmode=disable" \
+    -e SALESCOMPEL_TENANT=default \
+    -e SALESCOMPEL_USERNAME=admin@example.com \
+    -e SALESCOMPEL_PASSWORD="<12+_CHAR_PASSWORD>" \
+    -e SALESCOMPEL_PROFILE="System Administrator" \
+    -e SALESCOMPEL_IF_EXISTS=keep \
+    "$SALESCOMPEL_IMAGE" user create
 
-  # Install agent tools:
-  adk pack validate ./awpack/packs/salescompel
+  # 3. Run serve (TLS on :8443, or loopback behind Caddyfile.enterprise) + metadata worker:
+  docker run -d --name salescompel -p 8443:8443 \
+    -v "$PWD/tls:/etc/salescompel/tls:ro" \
+    -e DATABASE_URL="postgres://salescompel_records_login:<REC_PW>@postgres:5432/salescompel?sslmode=disable" \
+    -e AUTH_DATABASE_URL="postgres://salescompel_identity_login:<ID_PW>@postgres:5432/salescompel?sslmode=disable" \
+    "$SALESCOMPEL_IMAGE" serve --addr :8443 --public-url https://crm.example.com \
+    --tls-cert /etc/salescompel/tls/tls.crt --tls-key /etc/salescompel/tls/tls.key \
+    --assets /usr/share/salescompel/web
+
+  # Validate & install agent tools:
+  adk pack validate --first-party ./awpack/packs/salescompel
   adk pack build ./awpack/packs/salescompel -o ./dist
   adk pack install ./dist/salescompel-0.2.0.tar.gz
   adk pack enable salescompel
@@ -53,7 +70,7 @@ tools:
 status: preview
 licence: Apache-2.0
 reason: >-
-  Third-party product from the OccupySaaS community, Apache-2.0, paired with
-  first-party Decision-Card-gated CRM agent tools. Never vendors upstream code
-  or claims hosting/trademark rights.
+  Third-party product from the OccupySaaS community (v0.1.1, Apache-2.0), paired
+  with first-party Decision-Card-gated CRM agent tools. Never vendors upstream
+  code or claims hosting/trademark rights.
 tags: [crm, salescompel, occupysaas, business-desk, decision-card, pipeline]

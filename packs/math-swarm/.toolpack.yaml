@@ -4,7 +4,7 @@ description: Kernel-verified evolutionary math swarm (Lean 4, Z3, SymPy, awzeal,
 entry: tools.py
 tools:
   - name: math_swarm_status
-    description: Inspect Lean 4, Z3, SymPy, local awzeal (:8126), remote GPU nodes, AWS CLI, and GH Actions readiness.
+    description: Inspect Lean 4, Z3, SymPy, local awzeal (:8126), DGX Spark, AWS CLI, and GH Actions readiness.
   - name: math_swarm_verify_lean
     description: Mechanically verify a Lean 4 theorem/lemma against the real Lean 4 kernel (hard-rejects sorry/admit/axiom).
   - name: math_swarm_verify_witness
