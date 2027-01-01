@@ -59,8 +59,12 @@ def test_repo_list_flags_trigger_repo_dispatch() -> None:
 def test_verify_and_remove_refuse_symlinks(tmp_path: Path) -> None:
     shelf = _make_shelf(tmp_path)
     dest = tmp_path / "agents"
-    assert cli.main(["install", "alpha", "--dest", str(dest)], shelf=shelf) == 0
-    assert cli.main(["verify", "alpha", "--dest", str(dest)], shelf=shelf) == 0
+    assert (
+        cli.main(["install", "alpha", "--dest", str(dest), "--unsafe-unsigned"], shelf=shelf) == 0
+    )
+    assert (
+        cli.main(["verify", "alpha", "--dest", str(dest), "--unsafe-unsigned"], shelf=shelf) == 0
+    )
 
     # Post-install planted symlink inside pack must fail verify
     secret = tmp_path / "secret.txt"
@@ -70,7 +74,10 @@ def test_verify_and_remove_refuse_symlinks(tmp_path: Path) -> None:
     out = io.StringIO()
     err = io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-        rc = cli.main(["verify", "alpha", "--dest", str(dest), "--json"], shelf=shelf)
+        rc = cli.main(
+            ["verify", "alpha", "--dest", str(dest), "--unsafe-unsigned", "--json"],
+            shelf=shelf,
+        )
     assert rc == 1
     obj = json.loads(out.getvalue())
     assert obj["ok"] is False and "symlink" in obj["detail"].lower()

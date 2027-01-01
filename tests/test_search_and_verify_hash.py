@@ -49,14 +49,20 @@ def test_search_on_an_unreadable_shelf_exits_2(tmp_path):
 
 def test_install_records_sha256_and_verify_catches_tampering(tmp_path):
     shelf, dest = _shelf(tmp_path), tmp_path / "agents"
-    rc, obj = _json(["install", "alpha", "--dest", str(dest), "--json"], shelf)
+    rc, obj = _json(
+        ["install", "alpha", "--dest", str(dest), "--unsafe-unsigned", "--json"], shelf
+    )
     assert rc == 0 and len(obj["sha256"]) == 64
     record = json.loads((dest / "alpha" / cli.INSTALL_RECORD).read_text(encoding="utf-8"))
     assert record["sha256"] == obj["sha256"] and record["source"].startswith("shelf:")
-    rc, vobj = _json(["verify", "alpha", "--dest", str(dest), "--json"], shelf)
+    rc, vobj = _json(
+        ["verify", "alpha", "--dest", str(dest), "--unsafe-unsigned", "--json"], shelf
+    )
     assert rc == 0 and vobj["sha256"] == obj["sha256"]
     (dest / "alpha" / "README.md").write_text("# tampered\n", encoding="utf-8")
-    rc, vobj = _json(["verify", "alpha", "--dest", str(dest), "--json"], shelf)
+    rc, vobj = _json(
+        ["verify", "alpha", "--dest", str(dest), "--unsafe-unsigned", "--json"], shelf
+    )
     assert rc == 1 and "changed since install" in vobj["detail"]
 
 

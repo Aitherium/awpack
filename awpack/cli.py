@@ -60,22 +60,39 @@ REPO_VERBS = (
 #: edited (or swapped) after install no longer verifies.
 INSTALL_RECORD = ".awpack-install.json"
 
+#: Detached Ed25519 hex signature over ``tree_sha256(pack_dir).encode("ascii")``.
+SIGNATURE_FILE = "pack.sig"
+#: Optional awseal bundle envelope (verified via ``awseal`` when present).
+SEAL_FILE = "awseal.json"
+
+#: Aitherium pinned Ed25519 pack-signing public key (override with AITHER_PACK_PUBLIC_KEY).
+_DEFAULT_PUBLIC_KEY_HEX = "77b08e2aac48efe9287138c6d80b6e4c5c4b8f815f68236ccb40b09c8880bccb"
+
+
+def get_pack_public_key(env: dict | None = None) -> str:
+    """Resolve the Ed25519 pack public key (env override or pinned root)."""
+    src = os.environ if env is None else env
+    key = (src.get("AITHER_PACK_PUBLIC_KEY") or "").strip()
+    if key:
+        return key
+    return _DEFAULT_PUBLIC_KEY_HEX
+
 
 def tree_sha256(root: Path) -> str:
     """sha256 over every regular file under *root* (sorted POSIX paths + bytes).
 
-    Only the root install record is excluded, so the hash names the pack content
-    and symlinks are never dereferenced.
+    Only the root install record and detached signature/seal files are excluded,
+    so the hash names the pack content and symlinks are never dereferenced.
     """
     import hashlib
     h = hashlib.sha256()
-    root_record = root / INSTALL_RECORD
+    excluded = {root / INSTALL_RECORD, root / SIGNATURE_FILE, root / SEAL_FILE}
     entries: list[tuple[str, Path]] = []
     for dirpath, _dirnames, filenames in os.walk(root, followlinks=False):
         dp = Path(dirpath)
         for fname in filenames:
             p = dp / fname
-            if p.is_symlink() or p == root_record:
+            if p.is_symlink() or p in excluded:
                 continue
             if p.is_file():
                 entries.append((p.relative_to(root).as_posix(), p))
@@ -85,6 +102,65 @@ def tree_sha256(root: Path) -> str:
         h.update(f.read_bytes())
         h.update(b"\x00")
     return h.hexdigest()
+
+
+def verify_pack_signature(
+    pack_dir: Path,
+    *,
+    public_key_hex: str | None = None,
+    unsafe_unsigned: bool = False,
+    env: dict | None = None,
+) -> tuple[bool, str]:
+    """Verify Ed25519 signature for *pack_dir* fail-closed.
+
+    Accepts either ``pack.sig`` (hex Ed25519 signature over ``tree_sha256(pack_dir)``)
+    or ``awseal.json`` (verified via ``awseal``). Missing signatures fail closed
+    unless ``unsafe_unsigned=True`` or ``AWPACK_ALLOW_UNSIGNED=1`` is explicitly set.
+    A present but invalid/tampered signature ALWAYS fails closed.
+    """
+    src_env = os.environ if env is None else env
+    pub_hex = (public_key_hex or get_pack_public_key(src_env)).strip()
+    sig_file = pack_dir / SIGNATURE_FILE
+    seal_file = pack_dir / SEAL_FILE
+
+    if sig_file.is_file():
+        try:
+            from cryptography.exceptions import InvalidSignature
+            from cryptography.hazmat.primitives.asymmetric.ed25519 import (
+                Ed25519PublicKey,
+            )
+        except ImportError:
+            return False, "cannot verify Ed25519 signature: cryptography package unavailable"
+        try:
+            sig_hex = sig_file.read_text(encoding="utf-8").strip()
+            digest_bytes = tree_sha256(pack_dir).encode("ascii")
+            pub_key = Ed25519PublicKey.from_public_bytes(bytes.fromhex(pub_hex))
+            pub_key.verify(bytes.fromhex(sig_hex), digest_bytes)
+            return True, "Ed25519 signature verified"
+        except InvalidSignature:
+            return False, "Ed25519 signature verification failed"
+        except (OSError, ValueError, TypeError) as exc:
+            return False, f"Ed25519 signature verification error: {exc}"
+
+    if seal_file.is_file():
+        try:
+            from awseal import verify_directory  # type: ignore[import-not-found]
+            res = verify_directory(pack_dir, expected_pubkey_hex=pub_hex)
+            if getattr(res, "ok", False):
+                return True, "awseal signature verified"
+            return False, f"awseal verification failed: {getattr(res, 'reason', 'invalid seal')}"
+        except (ImportError, OSError, RuntimeError, ValueError, TypeError) as exc:
+            return False, f"awseal verification failed: {exc}"
+
+    env_allow = (src_env.get("AWPACK_ALLOW_UNSIGNED") or "").strip().lower() in ("1", "true", "yes")
+    if unsafe_unsigned or env_allow:
+        return True, "unsigned pack permitted via explicit --unsafe-unsigned override"
+    msg = (
+        f"pack at {pack_dir.name!r} has no Ed25519 signature "
+        f"({SIGNATURE_FILE}/{SEAL_FILE} missing); "
+        "refusing fail-closed (pass --unsafe-unsigned to override)"
+    )
+    return False, msg
 
 #: Who stands behind a shelf, declared in its `shelf.yaml`. A shelf with no
 #: shelf.yaml is `unlabelled` and behaves exactly as before (awnix points
@@ -546,16 +622,18 @@ def _assert_no_symlinks(src_dir: Path) -> str | None:
 
 def cmd_install(registry: PackRegistry, pack_id: str,
                 dest: str | Path | None = None, as_json: bool = False,
-                replace: bool = False, allow_community: bool = False) -> int:
+                replace: bool = False, allow_community: bool = False,
+                unsafe_unsigned: bool = False) -> int:
     """Install a pack to <install_root>/<id>.
 
     Steps:
     1. Find pack manifest
     2. Check runtime requirement
     3. Check dependencies (needs)
-    4. Create install dir if needed
-    5. Copy pack files (to a temp sibling, then rename -- never a half copy)
-    6. Print the install command from manifest
+    4. Verify Ed25519 signature (fail-closed unless --unsafe-unsigned)
+    5. Create install dir if needed
+    6. Copy pack files (to a temp sibling, then rename -- never a half copy)
+    7. Print the install command from manifest
     """
     agents_dir = install_root(dest)
     if registry.errors:
@@ -587,6 +665,14 @@ def cmd_install(registry: PackRegistry, pack_id: str,
     if unmet:
         return _refuse(as_json, "install", pack_id, agents_dir,
                        f"unmet dependencies: {', '.join(unmet)}", 1)
+
+    # Fail-closed Ed25519 signature check before touching install_dir
+    sig_ok, sig_msg = verify_pack_signature(
+        Path(manifest["_dir"]),
+        unsafe_unsigned=unsafe_unsigned,
+    )
+    if not sig_ok:
+        return _refuse(as_json, "install", pack_id, agents_dir, sig_msg, 1)
 
     install_dir = agents_dir / pack_id
     if install_dir.exists() and not replace:
@@ -700,10 +786,11 @@ def cmd_remove(registry: PackRegistry, pack_id: str,
 
 
 def cmd_verify(registry: PackRegistry, pack_id: str,
-               dest: str | Path | None = None, as_json: bool = False) -> int:
-    """Verify pack is installed and loadable.
+               dest: str | Path | None = None, as_json: bool = False,
+               unsafe_unsigned: bool = False) -> int:
+    """Verify pack is installed, loadable, content-intact, and cryptographically signed.
 
-    Returns 0 if pack.yaml exists at expected location, 1 if not.
+    Returns 0 if verified, 1 on any refusal.
     """
     agents_dir = install_root(dest)
     if registry.errors:
@@ -754,6 +841,13 @@ def cmd_verify(registry: PackRegistry, pack_id: str,
             return _refuse(as_json, "verify", pack_id, agents_dir,
                            f"pack {pack_id!r} changed since install: sha256 "
                            f"{content_sha[:16]}... != recorded {recorded[:16]}...", 1)
+
+    sig_ok, sig_msg = verify_pack_signature(
+        install_dir,
+        unsafe_unsigned=unsafe_unsigned,
+    )
+    if not sig_ok:
+        return _refuse(as_json, "verify", pack_id, agents_dir, sig_msg, 1)
 
     if as_json:
         _emit(True, {"ok": True, "op": "verify", "id": pack_id,
@@ -843,86 +937,115 @@ def _self_test() -> int:
         assert cmd_install(registry, "needs_missing") == 1
         # Test install — must refuse bad runtime
         assert cmd_install(registry, "bad_runtime") == 1
-        # Test install -- into a TEMP dest, never the caller's home
+        # Ed25519 signing test: unsigned pack MUST fail closed without --unsafe-unsigned
         agents = tmp / "agents"
-        assert cmd_install(registry, "test_pack", dest=agents) == 0
-        assert cmd_verify(registry, "test_pack", dest=agents) == 0
-        assert (agents / "test_pack" / "pack.yaml").is_file()
-        # a second install refuses rather than overwriting
-        assert cmd_install(registry, "test_pack", dest=agents) == 1
-        # --replace swaps the installed copy for the shelf's (a new lock pin)
-        (agents / "test_pack" / "stale.txt").write_text("old", encoding="utf-8")
-        assert cmd_install(registry, "test_pack", dest=agents, replace=True) == 0
-        assert (agents / "test_pack" / "pack.yaml").is_file()
-        assert not (agents / "test_pack" / "stale.txt").exists(), "replace kept the old copy"
-        assert not (agents / ".test_pack.replaced").exists()
-        # --replace never deletes a directory that is not a pack
-        bogus = agents / "bad_runtime"
-        bogus.mkdir(parents=True)
-        (bogus / "keep.txt").write_text("x", encoding="utf-8")
-        reg_b = PackRegistry(shelf)
-        reg_b.discover()
-        reg_b.packs["bad_runtime"] = {**reg_b.packs["bad_runtime"], "runtime": ""}
-        assert cmd_install(reg_b, "bad_runtime", dest=agents, replace=True) == 1
-        assert (bogus / "keep.txt").is_file(), "replace deleted a non-pack dir"
-        shutil.rmtree(bogus)
-
-        # DEST OVERRIDE: AWPACK_INSTALL_DIR steers the default, --dest beats it
-        env_dir = tmp / "env-agents"
-        assert install_root(None, {"AWPACK_INSTALL_DIR": str(env_dir)}) == env_dir
-        assert install_root(agents, {"AWPACK_INSTALL_DIR": str(env_dir)}) == agents
-        assert install_root(None, {}) == Path.home() / ".aither" / "agents"
-
-        # REMOVE ROUND-TRIP: remove, verify refuses, remove again refuses
-        assert cmd_remove(registry, "test_pack", dest=agents) == 0
+        assert cmd_install(registry, "test_pack", dest=agents) == 1, \
+            "unsigned pack must fail closed without --unsafe-unsigned"
         assert not (agents / "test_pack").exists()
-        assert cmd_verify(registry, "test_pack", dest=agents) == 1
-        assert cmd_remove(registry, "test_pack", dest=agents) == 1
-        # remove refuses a directory that is not that pack, and path tricks
-        stray = agents / "not_a_pack"
-        stray.mkdir(parents=True)
-        (stray / "keep.txt").write_text("x", encoding="utf-8")
-        assert cmd_remove(registry, "not_a_pack", dest=agents) == 1
-        assert (stray / "keep.txt").is_file(), "remove deleted a non-pack dir"
-        assert cmd_remove(registry, "../agents", dest=agents) == 1
 
-        # JSON SHAPE: one object on stdout with ok/op/id/dest/detail
-        import contextlib
-        import io
+        # Sign test_pack with an ephemeral Ed25519 test keypair
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        _priv = Ed25519PrivateKey.generate()
+        _pub_hex = _priv.public_key().public_bytes_raw().hex()
+        _prev_pub = os.environ.get("AITHER_PACK_PUBLIC_KEY")
+        os.environ["AITHER_PACK_PUBLIC_KEY"] = _pub_hex
+        try:
+            (good_dir / SIGNATURE_FILE).write_text(
+                _priv.sign(tree_sha256(good_dir).encode("ascii")).hex() + "\n",
+                encoding="utf-8",
+            )
+            # Tampered signature must fail closed even with unsafe_unsigned=True
+            _orig_sig = (good_dir / SIGNATURE_FILE).read_text(encoding="utf-8")
+            (good_dir / SIGNATURE_FILE).write_text("00" * 64 + "\n", encoding="utf-8")
+            assert cmd_install(registry, "test_pack", dest=agents, unsafe_unsigned=True) == 1
+            (good_dir / SIGNATURE_FILE).write_text(_orig_sig, encoding="utf-8")
 
-        def run_json(fn, *a, **kw):
-            buf = io.StringIO()
-            with contextlib.redirect_stdout(buf):
-                rc = fn(*a, **kw)
-            return rc, json.loads(buf.getvalue())
+            # Validly signed pack installs and verifies
+            assert cmd_install(registry, "test_pack", dest=agents) == 0
+            assert cmd_verify(registry, "test_pack", dest=agents) == 0
+            assert (agents / "test_pack" / "pack.yaml").is_file()
+            # a second install refuses rather than overwriting
+            assert cmd_install(registry, "test_pack", dest=agents) == 1
+            # --replace swaps the installed copy for the shelf's (a new lock pin)
+            (agents / "test_pack" / "stale.txt").write_text("old", encoding="utf-8")
+            assert cmd_install(registry, "test_pack", dest=agents, replace=True) == 0
+            assert (agents / "test_pack" / "pack.yaml").is_file()
+            assert not (agents / "test_pack" / "stale.txt").exists(), "replace kept the old copy"
+            assert not (agents / ".test_pack.replaced").exists()
+            # --replace never deletes a directory that is not a pack
+            bogus = agents / "bad_runtime"
+            bogus.mkdir(parents=True)
+            (bogus / "keep.txt").write_text("x", encoding="utf-8")
+            reg_b = PackRegistry(shelf)
+            reg_b.discover()
+            reg_b.packs["bad_runtime"] = {**reg_b.packs["bad_runtime"], "runtime": ""}
+            assert cmd_install(
+                reg_b, "bad_runtime", dest=agents, replace=True, unsafe_unsigned=True
+            ) == 1
+            assert (bogus / "keep.txt").is_file(), "replace deleted a non-pack dir"
+            shutil.rmtree(bogus)
 
-        rc, obj = run_json(cmd_install, registry, "test_pack", dest=agents, as_json=True)
-        assert rc == 0 and obj["ok"] is True and obj["op"] == "install"
-        assert obj["id"] == "test_pack" and obj["dest"].endswith("test_pack")
-        assert obj["version"] == "1.0.0"
-        rc, obj = run_json(cmd_verify, registry, "test_pack", dest=agents, as_json=True)
-        assert rc == 0 and obj["op"] == "verify" and obj["ok"] is True
-        rc, obj = run_json(cmd_remove, registry, "test_pack", dest=agents, as_json=True)
-        assert rc == 0 and obj == {"ok": True, "op": "remove", "id": "test_pack",
-                                   "dest": obj["dest"], "detail": ""}
-        rc, obj = run_json(cmd_remove, registry, "test_pack", dest=agents, as_json=True)
-        assert rc == 1 and obj["ok"] is False and obj["detail"]
-        rc, obj = run_json(cmd_list, registry, as_json=True)
-        assert rc == 0 and obj["op"] == "list"
-        assert {p["id"] for p in obj["packs"]} == {"test_pack", "needs_missing", "bad_runtime"}
-        rc, obj = run_json(cmd_install, registry, "bad_runtime", dest=agents, as_json=True)
-        assert rc == 1 and obj["ok"] is False and "runtime" in obj["detail"]
+            # DEST OVERRIDE: AWPACK_INSTALL_DIR steers the default, --dest beats it
+            env_dir = tmp / "env-agents"
+            assert install_root(None, {"AWPACK_INSTALL_DIR": str(env_dir)}) == env_dir
+            assert install_root(agents, {"AWPACK_INSTALL_DIR": str(env_dir)}) == agents
+            assert install_root(None, {}) == Path.home() / ".aither" / "agents"
 
-        # argv plumbing: main() honours --dest and --json
-        rc, obj = run_json(main, ["install", "test_pack", "--dest", str(agents),
-                                  "--json", "--ref", "0" * 40], shelf=shelf)
-        assert rc == 0 and obj["ok"] and (agents / "test_pack").is_dir()
-        rc, obj = run_json(main, ["install", "test_pack", "--dest", str(agents),
-                                  "--json", "--replace"], shelf=shelf)
-        assert rc == 0 and obj["ok"], "main() must honour --replace"
-        rc, obj = run_json(main, ["remove", "test_pack", "--dest", str(agents),
-                                  "--json"], shelf=shelf)
-        assert rc == 0 and not (agents / "test_pack").exists()
+            # REMOVE ROUND-TRIP: remove, verify refuses, remove again refuses
+            assert cmd_remove(registry, "test_pack", dest=agents) == 0
+            assert not (agents / "test_pack").exists()
+            assert cmd_verify(registry, "test_pack", dest=agents) == 1
+            assert cmd_remove(registry, "test_pack", dest=agents) == 1
+            # remove refuses a directory that is not that pack, and path tricks
+            stray = agents / "not_a_pack"
+            stray.mkdir(parents=True)
+            (stray / "keep.txt").write_text("x", encoding="utf-8")
+            assert cmd_remove(registry, "not_a_pack", dest=agents) == 1
+            assert (stray / "keep.txt").is_file(), "remove deleted a non-pack dir"
+            assert cmd_remove(registry, "../agents", dest=agents) == 1
+
+            # JSON SHAPE: one object on stdout with ok/op/id/dest/detail
+            import contextlib
+            import io
+
+            def run_json(fn, *a, **kw):
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    rc = fn(*a, **kw)
+                return rc, json.loads(buf.getvalue())
+
+            rc, obj = run_json(cmd_install, registry, "test_pack", dest=agents, as_json=True)
+            assert rc == 0 and obj["ok"] is True and obj["op"] == "install"
+            assert obj["id"] == "test_pack" and obj["dest"].endswith("test_pack")
+            assert obj["version"] == "1.0.0"
+            rc, obj = run_json(cmd_verify, registry, "test_pack", dest=agents, as_json=True)
+            assert rc == 0 and obj["op"] == "verify" and obj["ok"] is True
+            rc, obj = run_json(cmd_remove, registry, "test_pack", dest=agents, as_json=True)
+            assert rc == 0 and obj == {"ok": True, "op": "remove", "id": "test_pack",
+                                       "dest": obj["dest"], "detail": ""}
+            rc, obj = run_json(cmd_remove, registry, "test_pack", dest=agents, as_json=True)
+            assert rc == 1 and obj["ok"] is False and obj["detail"]
+            rc, obj = run_json(cmd_list, registry, as_json=True)
+            assert rc == 0 and obj["op"] == "list"
+            assert {p["id"] for p in obj["packs"]} == {"test_pack", "needs_missing", "bad_runtime"}
+            rc, obj = run_json(cmd_install, registry, "bad_runtime", dest=agents, as_json=True)
+            assert rc == 1 and obj["ok"] is False and "runtime" in obj["detail"]
+
+            # argv plumbing: main() honours --dest and --json
+            rc, obj = run_json(main, ["install", "test_pack", "--dest", str(agents),
+                                      "--json", "--ref", "0" * 40], shelf=shelf)
+            assert rc == 0 and obj["ok"] and (agents / "test_pack").is_dir()
+            rc, obj = run_json(main, ["install", "test_pack", "--dest", str(agents),
+                                      "--json", "--replace"], shelf=shelf)
+            assert rc == 0 and obj["ok"], "main() must honour --replace"
+            rc, obj = run_json(main, ["remove", "test_pack", "--dest", str(agents),
+                                      "--json"], shelf=shelf)
+            assert rc == 0 and not (agents / "test_pack").exists()
+        finally:
+            if _prev_pub is None:
+                os.environ.pop("AITHER_PACK_PUBLIC_KEY", None)
+            else:
+                os.environ["AITHER_PACK_PUBLIC_KEY"] = _prev_pub
 
         # Test empty shelf
         empty_shelf = tmp / "empty"
@@ -959,8 +1082,8 @@ def _self_test() -> int:
             assert rc == 0, f"a populated shelf must exit 0, got {rc}"
 
         # Provenance. A community shelf lists normally, refuses install without
-        # --allow-community, installs with it; a garbled label is an error, not
-        # "unlabelled"; the shipped shelf says first-party.
+        # --allow-community, installs with it (+ --unsafe-unsigned for unsigned);
+        # a garbled label is an error, not "unlabelled"; the shipped shelf says first-party.
         comm = tmp / "community"
         (comm / "cpack").mkdir(parents=True)
         (comm / "shelf.yaml").write_text("provenance: community\n", encoding="utf-8")
@@ -976,8 +1099,11 @@ def _self_test() -> int:
         assert rc == 1 and not (cdest / "cpack").exists(), \
             "a community pack installed WITHOUT --allow-community"
         rc = cmd_install(reg_c, "cpack", dest=cdest, allow_community=True)
+        assert rc == 1 and not (cdest / "cpack").exists(), \
+            "an unsigned community pack installed WITHOUT --unsafe-unsigned"
+        rc = cmd_install(reg_c, "cpack", dest=cdest, allow_community=True, unsafe_unsigned=True)
         assert rc == 0 and (cdest / "cpack" / "pack.yaml").is_file(), \
-            f"--allow-community did not install the community pack (rc={rc})"
+            f"--allow-community --unsafe-unsigned did not install the community pack (rc={rc})"
         odd = tmp / "odd"
         (odd / "x").mkdir(parents=True)
         (odd / "shelf.yaml").write_text("provenance: trusted-by-me\n", encoding="utf-8")
@@ -989,7 +1115,7 @@ def _self_test() -> int:
         if real_shelf.is_dir() and (real_shelf / "shelf.yaml").is_file():
             assert reg_real.provenance == "first-party", reg_real.provenance
 
-        print("self-test: all commands work, refusals fire correctly, "
+        print("self-test: all commands work, Ed25519 fail-closed verification enforced, "
               "an empty shelf exits 2 rather than 0, and a community pack never "
               "installs without --allow-community")
         return 0
@@ -1028,7 +1154,7 @@ def _parse(argv: list[str]) -> tuple[list[str], dict]:
     """Split argv into positionals and the flags this CLI knows."""
     pos: list[str] = []
     opts: dict = {"json": False, "dest": None, "ref": None, "replace": False,
-                  "allow_community": False, "dry_run": False}
+                  "allow_community": False, "unsafe_unsigned": False, "dry_run": False}
     it = iter(argv)
     for a in it:
         if a == "--json":
@@ -1039,6 +1165,8 @@ def _parse(argv: list[str]) -> tuple[list[str], dict]:
             opts["replace"] = True
         elif a == "--allow-community":
             opts["allow_community"] = True
+        elif a == "--unsafe-unsigned":
+            opts["unsafe_unsigned"] = True
         elif a in ("--dest", "--ref"):
             val = next(it, None)
             if val is None:
@@ -1164,6 +1292,7 @@ def _print_help() -> None:
         "  --json                    Emit a single JSON result object on stdout\n"
         "  --replace                 Replace an already-installed pack atomically\n"
         "  --allow-community         Allow installing from a community shelf\n"
+        "  --unsafe-unsigned         Allow installing/verifying an unsigned pack (unsafe)\n"
         "  --list-verbs              Print supported verbs\n"
         "  --self-test               Run built-in CLI self-test"
     )
@@ -1228,9 +1357,11 @@ def main(argv: list[str] | None = None, shelf: Path | None = None) -> int:
     if cmd == "install":
         return cmd_install(registry, rest[0], dest=dest, as_json=as_json,
                            replace=opts["replace"],
-                           allow_community=opts["allow_community"])
+                           allow_community=opts["allow_community"],
+                           unsafe_unsigned=opts["unsafe_unsigned"])
     if cmd == "verify":
-        return cmd_verify(registry, rest[0], dest=dest, as_json=as_json)
+        return cmd_verify(registry, rest[0], dest=dest, as_json=as_json,
+                          unsafe_unsigned=opts["unsafe_unsigned"])
     return cmd_remove(registry, rest[0], dest=dest, as_json=as_json)
 
 

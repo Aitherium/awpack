@@ -1,8 +1,9 @@
 id: openaw
-version: 0.3.1
+version: 0.4.0
 summary: >-
-  openAW collaboration, AitherOne Office Suite (Docs, Sheets, Slides, Notebooks, Tables, Proposals),
-  and Dual-Blog Studio (Engineering vs. Journal + Substack) tool pack for Lyra, Vera, Hera, and awdk agents.
+  openAW collaboration, Atlas-managed Roadmaps (milestones, tasks, GitHub sync, awrise Atlas wakes),
+  AitherOne Office Suite (Docs, Sheets, Slides, Notebooks, Tables, Proposals),
+  and Dual-Blog Studio (Engineering vs. Journal + Substack) tool pack for Atlas, Lyra, Vera, Hera, and awdk agents.
 runtime: awdk>=3.7.0
 install: |
   pip install awdk httpx
@@ -48,6 +49,11 @@ tools:
   - openaw_blog_set_track
   - openaw_blog_schedule
   - openaw_blog_sync
+  - openaw_roadmap_create
+  - openaw_roadmap_status
+  - openaw_roadmap_sync_github
+  - openaw_roadmap_update_task
+  - openaw_roadmap_schedule_atlas
 status: preview
 licence: Apache-2.0
 tier: free

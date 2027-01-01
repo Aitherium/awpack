@@ -987,6 +987,350 @@ def openaw_blog_sync(site: str = "aitherium") -> dict:
     return _call("POST", "/api/blogs/sync", auth_required=True, json={"site": (site or "aitherium").strip()})
 
 
+# ---------------------------------------------------------------------------
+# Generalized Atlas Roadmap Tools (openAW milestones + tasks + GitHub sync + awrise)
+# ---------------------------------------------------------------------------
+
+def _parse_roadmap_markdown(markdown: str) -> List[Dict[str, Any]]:
+    """Parse a markdown roadmap (`## Milestone` sections with `- [ ] task` or table rows) into structured milestones."""
+    import re as _re
+
+    milestones: List[Dict[str, Any]] = []
+    current: Optional[Dict[str, Any]] = None
+    for raw_line in (markdown or "").splitlines():
+        line = raw_line.strip()
+        if line.startswith("## "):
+            heading = line[3:].strip()
+            if heading.lower().startswith(("key open", "open decision", "notes", "appendix")):
+                current = None
+                continue
+            current = {"title": heading, "description": "", "tasks": []}
+            milestones.append(current)
+            continue
+        if current is None or not line:
+            continue
+        m_check = _re.match(r"^[-*]\s+\[([ xX])\]\s+(.+)$", line)
+        if m_check:
+            done = m_check.group(1).lower() == "x"
+            current["tasks"].append({
+                "title": m_check.group(2).strip(),
+                "status": "done" if done else "open",
+                "description": "",
+            })
+            continue
+        if line.startswith("|") and line.endswith("|") and "---" not in line:
+            cells = [c.strip().strip("*").strip("`") for c in line.strip("|").split("|")]
+            if len(cells) >= 2 and cells[0].lower() not in ("milestone", "task", "item", "name", "workload"):
+                title = cells[0]
+                desc = " — ".join(c for c in cells[1:] if c)
+                if title:
+                    current["tasks"].append({"title": title, "status": "open", "description": desc})
+    return [m for m in milestones if m["title"]]
+
+
+def openaw_roadmap_create(
+    project: str,
+    title: str = "Roadmap",
+    milestones: Optional[List[Dict[str, Any]]] = None,
+    roadmap_markdown: Optional[str] = None,
+    doc_slug: str = "roadmap",
+    sync_doc: bool = True,
+) -> dict:
+    """Create a structured roadmap (milestones, tasks, and optional ROADMAP doc) in any openAW project workspace."""
+    slug = urllib.parse.quote(project.strip(), safe="")
+    parsed = list(milestones) if milestones else _parse_roadmap_markdown(roadmap_markdown or "")
+    if not parsed and not (roadmap_markdown and sync_doc):
+        return {"ok": False, "status": 400, "error": "Provide non-empty milestones or roadmap_markdown"}
+
+    created_milestones: List[Dict[str, Any]] = []
+    created_tasks: List[Dict[str, Any]] = []
+    errors: List[str] = []
+
+    for ms in parsed:
+        ms_body: Dict[str, Any] = {
+            "title": str(ms.get("title", "")).strip(),
+            "description": str(ms.get("description", "")).strip(),
+        }
+        if ms.get("due_date"):
+            ms_body["due_date"] = str(ms["due_date"]).strip()
+        m_res = _call("POST", f"/api/projects/{slug}/milestones", auth_required=True, json=ms_body)
+        if not m_res.get("ok"):
+            errors.append(f"milestone '{ms_body['title']}': {m_res.get('error')}")
+            if m_res.get("status") == 401:
+                return m_res
+            continue
+        m_data = m_res.get("data") or {}
+        ms_obj = m_data.get("milestone") if isinstance(m_data, dict) and "milestone" in m_data else m_data
+        ms_id = ms_obj.get("id") if isinstance(ms_obj, dict) else None
+        created_milestones.append({"id": ms_id, "title": ms_body["title"]})
+
+        for t in ms.get("tasks") or []:
+            t_title = str(t.get("title", "")).strip() if isinstance(t, dict) else str(t).strip()
+            if not t_title:
+                continue
+            t_body: Dict[str, Any] = {
+                "title": t_title,
+                "description": str(t.get("description", "")).strip() if isinstance(t, dict) else "",
+                "status": str(t.get("status", "open")) if isinstance(t, dict) else "open",
+            }
+            if ms_id:
+                t_body["milestone_id"] = ms_id
+            t_res = _call("POST", f"/api/projects/{slug}/tasks", auth_required=True, json=t_body)
+            if t_res.get("ok"):
+                t_data = t_res.get("data") or {}
+                t_obj = t_data.get("task") if isinstance(t_data, dict) and "task" in t_data else t_data
+                created_tasks.append({
+                    "id": t_obj.get("id") if isinstance(t_obj, dict) else None,
+                    "title": t_title,
+                    "milestone_id": ms_id,
+                })
+            else:
+                errors.append(f"task '{t_title}': {t_res.get('error')}")
+
+    doc_synced = False
+    if sync_doc and roadmap_markdown:
+        d_res = _call(
+            "POST",
+            f"/api/projects/{slug}/docs",
+            auth_required=True,
+            json={"slug": doc_slug.strip() or "roadmap", "title": title.strip() or "Roadmap", "content": roadmap_markdown},
+        )
+        if d_res.get("ok"):
+            doc_synced = True
+        else:
+            errors.append(f"doc '{doc_slug}': {d_res.get('error')}")
+
+    return {
+        "ok": len(errors) == 0,
+        "status": 200 if not errors else 207,
+        "data": {
+            "project": project.strip(),
+            "title": title.strip(),
+            "milestones_created": len(created_milestones),
+            "tasks_created": len(created_tasks),
+            "milestones": created_milestones,
+            "tasks": created_tasks,
+            "doc_synced": doc_synced,
+            "errors": errors,
+        },
+    }
+
+
+def openaw_roadmap_status(project: str) -> dict:
+    """Read live milestone and task completion rollup for an openAW project workspace."""
+    slug = urllib.parse.quote(project.strip(), safe="")
+    m_res = _call("GET", f"/api/projects/{slug}/milestones", auth_required=False)
+    if not m_res.get("ok"):
+        return m_res
+    t_res = _call("GET", f"/api/projects/{slug}/tasks", auth_required=False)
+    if not t_res.get("ok"):
+        return t_res
+
+    milestones = (m_res.get("data") or {}).get("milestones") or []
+    tasks = (t_res.get("data") or {}).get("tasks") or []
+
+    done_states = {"done", "completed", "closed", "merged"}
+    total = len(tasks)
+    completed = sum(1 for t in tasks if str(t.get("status", "")).lower() in done_states)
+    open_tasks = [t for t in tasks if str(t.get("status", "")).lower() not in done_states]
+
+    by_ms: Dict[str, Dict[str, Any]] = {}
+    for ms in milestones:
+        mid = str(ms.get("id") or "")
+        ms_tasks = [t for t in tasks if str(t.get("milestone_id") or "") == mid]
+        ms_done = sum(1 for t in ms_tasks if str(t.get("status", "")).lower() in done_states)
+        by_ms[mid] = {
+            "id": mid,
+            "title": ms.get("title", ""),
+            "due_date": ms.get("due_date"),
+            "total": len(ms_tasks),
+            "completed": ms_done,
+            "completion_pct": round((ms_done / len(ms_tasks)) * 100, 1) if ms_tasks else 0.0,
+        }
+
+    return {
+        "ok": True,
+        "status": 200,
+        "data": {
+            "project": project.strip(),
+            "repo": (t_res.get("data") or {}).get("repo"),
+            "milestone_count": len(milestones),
+            "total_tasks": total,
+            "completed_tasks": completed,
+            "open_tasks": len(open_tasks),
+            "completion_pct": round((completed / total) * 100, 1) if total else 0.0,
+            "milestones": list(by_ms.values()),
+            "next_tasks": [
+                {"id": t.get("id"), "title": t.get("title"), "status": t.get("status"), "milestone_id": t.get("milestone_id")}
+                for t in open_tasks[:5]
+            ],
+        },
+    }
+
+
+def openaw_roadmap_sync_github(
+    project: str,
+    repo: Optional[str] = None,
+    sync_tasks: bool = True,
+    sync_docs: bool = True,
+    pull_gh_prs: bool = False,
+) -> dict:
+    """Sync an openAW workspace roadmap with its linked GitHub repo (tasks, docs, and optional open PR reconciliation)."""
+    slug = urllib.parse.quote(project.strip(), safe="")
+    payload: Dict[str, Any] = {}
+    if repo and repo.strip():
+        payload["repo"] = repo.strip()
+
+    results: Dict[str, Any] = {"project": project.strip(), "repo": repo}
+    errors: List[str] = []
+
+    if sync_tasks:
+        r = _call("POST", f"/api/projects/{slug}/tasks/sync-github", auth_required=True, json=payload)
+        results["tasks_sync"] = r.get("data") if r.get("ok") else {"error": r.get("error")}
+        if not r.get("ok"):
+            if r.get("status") == 401:
+                return r
+            errors.append(f"tasks/sync-github: {r.get('error')}")
+
+    if sync_docs:
+        r = _call("POST", f"/api/projects/{slug}/docs/sync-github", auth_required=True, json=payload)
+        results["docs_sync"] = r.get("data") if r.get("ok") else {"error": r.get("error")}
+        if not r.get("ok"):
+            errors.append(f"docs/sync-github: {r.get('error')}")
+
+    if pull_gh_prs and repo and repo.strip():
+        import json as _json
+        import shutil as _shutil
+        import subprocess as _subprocess
+
+        gh_bin = "/usr/bin/gh" if os.path.exists("/usr/bin/gh") else (_shutil.which("gh") or "gh")
+        try:
+            proc = _subprocess.run(
+                [gh_bin, "pr", "list", "-R", repo.strip(), "--state", "open", "--limit", "10", "--json", "number,title,url,headRefName"],
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            if proc.returncode == 0:
+                results["open_github_prs"] = _json.loads(proc.stdout or "[]")
+            else:
+                errors.append(f"gh pr list: {proc.stderr.strip()}")
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"gh pr list: {exc}")
+
+    return {
+        "ok": len(errors) == 0,
+        "status": 200 if not errors else 207,
+        "data": {**results, "errors": errors},
+    }
+
+
+def openaw_roadmap_update_task(
+    project: str,
+    task_id: str,
+    status: Optional[str] = None,
+    title: Optional[str] = None,
+    milestone_id: Optional[str] = None,
+    check_title: Optional[str] = None,
+) -> dict:
+    """Update a roadmap task's status/milestone or append a verification check item in openAW."""
+    slug = urllib.parse.quote(project.strip(), safe="")
+    tid = urllib.parse.quote(task_id.strip(), safe="")
+    body: Dict[str, Any] = {}
+    if status is not None:
+        body["status"] = status.strip()
+    if title is not None:
+        body["title"] = title.strip()
+    if milestone_id is not None:
+        body["milestone_id"] = milestone_id.strip()
+
+    task_res = None
+    if body:
+        task_res = _call("PATCH", f"/api/projects/{slug}/tasks/{tid}", auth_required=True, json=body)
+        if not task_res.get("ok"):
+            return task_res
+
+    check_res = None
+    if check_title:
+        check_res = _call(
+            "POST",
+            f"/api/projects/{slug}/tasks/{tid}/checks",
+            auth_required=True,
+            json={"title": check_title.strip()},
+        )
+        if not check_res.get("ok"):
+            return check_res
+
+    if task_res is None and check_res is None:
+        return {"ok": False, "status": 400, "error": "Provide at least one field to update or check_title"}
+
+    return {
+        "ok": True,
+        "status": 200,
+        "data": {
+            "task": (task_res or {}).get("data"),
+            "check": (check_res or {}).get("data"),
+        },
+    }
+
+
+def openaw_roadmap_schedule_atlas(
+    project: str,
+    repo: str = "",
+    every: str = "24h",
+    wake_name: Optional[str] = None,
+    report_relay: str = "#decisions",
+    card_after: int = 3,
+) -> dict:
+    """Register an Atlas-managed recurring awrise wake to track and sync an openAW roadmap with GitHub."""
+    import shutil as _shutil
+    import subprocess as _subprocess
+
+    slug = project.strip()
+    name = (wake_name or f"{slug}-atlas-roadmap-sync").strip()
+    awrise_bin = _shutil.which("awrise") or "awrise"
+    repo_clause = f" and GitHub repo {repo.strip()}" if repo.strip() else ""
+    run_prompt = (
+        f"atlas [aitherzeal-35b] Daily roadmap sync for openAW workspace '{slug}'{repo_clause}: "
+        f"call openaw_roadmap_status('{slug}') and openaw_roadmap_sync_github('{slug}', repo='{repo.strip()}', pull_gh_prs={bool(repo.strip())}), "
+        f"update completed tasks via openaw_roadmap_update_task, and raise a Decision Card on {report_relay} if any milestone slips."
+    )
+    cmd = [
+        awrise_bin,
+        "add",
+        "--name",
+        name,
+        "--every",
+        every,
+        "--executor",
+        "agent",
+        "--report-relay",
+        report_relay,
+        "--card-after",
+        str(card_after),
+        "--run",
+        run_prompt,
+    ]
+    try:
+        proc = _subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "status": 0, "error": f"awrise exec failed: {exc}"}
+    if proc.returncode != 0:
+        return {"ok": False, "status": proc.returncode, "error": (proc.stderr or proc.stdout).strip()}
+    return {
+        "ok": True,
+        "status": 200,
+        "data": {
+            "wake_name": name,
+            "project": slug,
+            "repo": repo.strip() or None,
+            "every": every,
+            "report_relay": report_relay,
+            "output": proc.stdout.strip(),
+        },
+    }
+
+
 TOOLS = (
     openaw_me,
     openaw_projects,
@@ -1023,6 +1367,11 @@ TOOLS = (
     openaw_blog_set_track,
     openaw_blog_schedule,
     openaw_blog_sync,
+    openaw_roadmap_create,
+    openaw_roadmap_status,
+    openaw_roadmap_sync_github,
+    openaw_roadmap_update_task,
+    openaw_roadmap_schedule_atlas,
 )
 
 _READ_TOOLS = {
@@ -1039,6 +1388,7 @@ _READ_TOOLS = {
     "openaw_blog_sites",
     "openaw_blog_list",
     "openaw_blog_get",
+    "openaw_roadmap_status",
 }
 
 

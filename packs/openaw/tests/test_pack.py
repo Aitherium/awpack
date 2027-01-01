@@ -55,7 +55,7 @@ def test_register_registers_all_35_tools():
 
     count = mod.register(_Reg())
     assert count == len(mod.TOOLS)
-    assert count == 35
+    assert count == 40
     assert set(seen.keys()) == {fn.__name__ for fn in mod.TOOLS}
     assert seen["openaw_projects"] == "read"
     assert seen["openaw_create_project"] == "write"
@@ -209,7 +209,7 @@ def test_aitherone_and_blog_studio_tools(monkeypatch):
 
     monkeypatch.setattr(mod, "_client_factory", lambda: _FakeClient(calls, handler))
 
-    assert len(mod.TOOLS) == 35
+    assert len(mod.TOOLS) == 40
     assert mod.openaw_blog_sites()["ok"] is True
     assert mod.openaw_blog_create_site("Acme Blog", slug="acme", substack_url="https://acme.substack.com")["ok"] is True
     assert mod.openaw_blog_configure_site("acme", website_url="https://blog.acme.dev", hosting_mode="hybrid")["ok"] is True
@@ -234,3 +234,68 @@ def test_aitherone_and_blog_studio_tools(monkeypatch):
     assert any(u.endswith("/api/one/sheets/sh_1") for u in urls)
     assert any(u.endswith("/api/one/slides") for u in urls)
     assert any(u.endswith("/api/blogs/sync") for u in urls)
+
+
+def test_roadmap_tools_create_status_sync_and_update(monkeypatch):
+    mod = _load_pack()
+    monkeypatch.setenv("OPENAW_PAT", "oaw_pat_test_roadmap_0001")
+    monkeypatch.setenv("OPENAW_API_URL", "https://openaw.example.test")
+    calls: List[Tuple[str, str, Dict[str, Any]]] = []
+    ms_counter = {"n": 0}
+    tsk_counter = {"n": 0}
+
+    def handler(method: str, url: str, kw: Dict[str, Any]):
+        if method == "POST" and url.endswith("/milestones"):
+            ms_counter["n"] += 1
+            return _FakeResponse(201, {"milestone": {"id": f"ms_{ms_counter['n']}", **(kw.get("json") or {})}})
+        if method == "POST" and url.endswith("/tasks"):
+            tsk_counter["n"] += 1
+            return _FakeResponse(201, {"task": {"id": f"tsk_{tsk_counter['n']}", **(kw.get("json") or {})}})
+        if method == "GET" and url.endswith("/milestones"):
+            return _FakeResponse(200, {"milestones": [{"id": "ms_1", "title": "Q1 2027", "due_date": "2027-03-31"}]})
+        if method == "GET" and url.endswith("/tasks"):
+            return _FakeResponse(200, {
+                "project": "awlang",
+                "repo": "Aitherium/awlang",
+                "tasks": [
+                    {"id": "tsk_1", "title": "GPU logit masking", "status": "done", "milestone_id": "ms_1"},
+                    {"id": "tsk_2", "title": "KV slot forking", "status": "open", "milestone_id": "ms_1"},
+                ],
+            })
+        return _FakeResponse(200, {"ok": True, "url": url, "json": kw.get("json")})
+
+    monkeypatch.setattr(mod, "_client_factory", lambda: _FakeClient(calls, handler))
+
+    md = """# awlang 2027 Roadmap
+## Q1 2027 — Silicon & v1.0
+- [x] Ship awlangc v0.8
+- [ ] Wire GPU logit masks into libawzeal_cuda.so
+## Q2 2027 — Generational Refs
+| Milestone | Scope |
+| --- | --- |
+| v1.1 Generational Refs | Safe mutable state without lifetimes |
+"""
+    created = mod.openaw_roadmap_create("awlang", title="awlang 2027 Roadmap", roadmap_markdown=md)
+    assert created["ok"] is True
+    assert created["data"]["milestones_created"] == 2
+    assert created["data"]["tasks_created"] == 3
+    assert created["data"]["doc_synced"] is True
+
+    status = mod.openaw_roadmap_status("awlang")
+    assert status["ok"] is True
+    assert status["data"]["total_tasks"] == 2
+    assert status["data"]["completed_tasks"] == 1
+    assert status["data"]["completion_pct"] == 50.0
+    assert status["data"]["milestones"][0]["completion_pct"] == 50.0
+
+    synced = mod.openaw_roadmap_sync_github("awlang", repo="Aitherium/awlang", pull_gh_prs=False)
+    assert synced["ok"] is True
+
+    upd = mod.openaw_roadmap_update_task("awlang", "tsk_2", status="done", check_title="cargo test 24/24")
+    assert upd["ok"] is True
+
+    urls = [c[1] for c in calls]
+    assert any(u.endswith("/api/projects/awlang/milestones") for u in urls)
+    assert any(u.endswith("/api/projects/awlang/tasks/sync-github") for u in urls)
+    assert any(u.endswith("/api/projects/awlang/docs/sync-github") for u in urls)
+    assert any(u.endswith("/api/projects/awlang/tasks/tsk_2/checks") for u in urls)
